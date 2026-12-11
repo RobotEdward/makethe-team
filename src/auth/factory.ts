@@ -47,17 +47,13 @@ const DAY_SECONDS = 24 * 60 * 60;
  * naturally pushes toward.
  *
  * Deliberately does not configure `emailAndPassword` (TR-16: no password
- * field anywhere in the codebase). The `account` table in
- * `src/db/schema.ts` therefore has no `password` column — verified safe
- * because every code path in Better Auth's core that reads or writes
+ * field anywhere). Every Better Auth route that reads or writes
  * `account.password` (`/sign-in/email`, `/sign-up/email`,
  * `/request-password-reset`, `/reset-password`, `/change-password`) is
- * gated on `options.emailAndPassword?.enabled` /
- * `options.emailAndPassword?.sendResetPassword` being configured. Since
- * this factory never sets `emailAndPassword`, those routes reject before
- * touching the adapter. If a later change ever configures it, the adapter
- * will throw `BetterAuthError` ("field does not exist") immediately rather
- * than silently succeeding against a column that isn't there.
+ * gated on that option, so they all reject before touching the adapter.
+ * The column itself exists only because better-auth 1.7 will not start
+ * without it (see `src/db/schema.ts`); `test/auth/no-password.test.ts`
+ * fails if this factory ever enables the provider or a row gains a value.
  */
 export function createAuth(env: Bindings, db: Db, now: Date, notifier?: Notifier) {
   return betterAuth({

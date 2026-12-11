@@ -812,25 +812,25 @@ export const auditLog = sqliteTable(
 // ---------------------------------------------------------------------------
 // Better Auth tables (M5). Third-party-defined: table and column names below
 // are copied verbatim from `getAuthTables({})` in `@better-auth/core/db`
-// (better-auth@1.6.26), not invented, because the library's Drizzle adapter
-// resolves both by exact string — the JS property key it looks up is the
-// camelCase `fieldName` from that schema, and `drizzleAdapter()` reads the
-// table object off `db._.fullSchema[modelName]`, i.e. by the export's name.
+// (better-auth@1.6.26, rechecked against 1.7.30), not invented, because the
+// library's Drizzle adapter resolves both by exact string — the JS property
+// key it looks up is the camelCase `fieldName` from that schema, and
+// `drizzleAdapter()` reads the table object off `db._.fullSchema[modelName]`,
+// i.e. by the export's name.
 // Do NOT rename these to match the project's own vocabulary, and do not
 // rename "user" here to "player" — that's Better Auth's own model name and
 // is exempt from the project's vocabulary rule (see plan). Nothing in
 // hand-written project code should say "user"; `players.auth_user_id` (above)
 // is the only link between the two (TR-30, Task 2).
 //
-// One deliberate omission: the upstream `account` model also defines an
-// optional `password` field (used only by its email/password credential
-// provider). This project forbids a password field anywhere in the
-// codebase (TR-16) and never configures that provider — only magic link and
-// passkey, neither of which touches `account.password`. Leaving the column
-// out is safe *and* self-checking: if any future plugin config ever tried to
-// read or write it, the adapter throws `BetterAuthError` immediately
-// ("field does not exist") rather than silently reintroducing a password
-// column.
+// `account.password` exists but is never written. Upstream's `account` model
+// defines it for the email/password credential provider, which this project
+// never configures (TR-16: no password field anywhere a person could type
+// one). The column was left out until better-auth 1.7, whose startup schema
+// check refuses to run without it — every `createAuth` threw, and sign-in
+// failed behind a "check your inbox" page. It is nullable and stays NULL;
+// `test/auth/no-password.test.ts` holds that line now that the adapter no
+// longer would.
 //
 // `verification.createdAt`/`updatedAt` are declared NOT NULL here, matching
 // `getAuthTables({}).verification` upstream (`required: true` for both).
@@ -919,7 +919,8 @@ export const account = sqliteTable(
     accessTokenExpiresAt: integer("accessTokenExpiresAt", { mode: "timestamp_ms" }),
     refreshTokenExpiresAt: integer("refreshTokenExpiresAt", { mode: "timestamp_ms" }),
     scope: text("scope"),
-    // No `password` column — see block comment above (TR-16).
+    // Never written — see block comment above (TR-16).
+    password: text("password"),
     createdAt: integer("createdAt", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updatedAt", { mode: "timestamp_ms" }).notNull(),
   },
@@ -944,7 +945,7 @@ export const verification = sqliteTable(
  *
  * Third-party-defined in exactly the sense the block comment above describes:
  * every column name and nullability below is copied from the plugin's
- * `schema` object in `@better-auth/passkey@1.6.26`
+ * `schema` object in `@better-auth/passkey@1.6.26` (unchanged in 1.7.30)
  * (`node_modules/@better-auth/passkey/dist/index.mjs`, `//#region src/schema.ts`),
  * whose model name is the singular `passkey` — so this export must keep that
  * exact name, because `drizzleAdapter()` resolves the table off

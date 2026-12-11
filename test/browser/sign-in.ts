@@ -43,8 +43,10 @@ export const TEST_PLAYER = "player@example.test";
  * WAL-deadlock hazard `src/auth/factory.ts` documents. This only ever reads,
  * but it uses the supported path regardless.
  *
- * `verification.identifier` holds the token; `value` holds the JSON-encoded
- * email, which is what makes it possible to tell two identities' links apart.
+ * `verification.identifier` holds the token behind a `magic-link:` prefix
+ * (better-auth 1.7.7+, which keeps magic-link rows apart from other
+ * verification records); `value` holds the JSON-encoded email, which is what
+ * makes it possible to tell two identities' links apart.
  */
 async function latestMagicLinkToken(email: string): Promise<string> {
   const { stdout } = await run(
@@ -69,7 +71,9 @@ async function latestMagicLinkToken(email: string): Promise<string> {
     results?: { identifier: string; value: string }[];
   }[];
   const rows = parsed[0]?.results ?? [];
-  const match = rows.find((row) => String(row.value).includes(email));
+  const match = rows.find(
+    (row) => row.identifier.startsWith(MAGIC_LINK_PREFIX) && String(row.value).includes(email),
+  );
 
   if (!match) {
     throw new Error(
@@ -82,8 +86,15 @@ async function latestMagicLinkToken(email: string): Promise<string> {
         `was already consumed (they are single-use and deleted on verify).`,
     );
   }
-  return match.identifier;
+  return match.identifier.slice(MAGIC_LINK_PREFIX.length);
 }
+
+/**
+ * Left in, the prefix rides into the link's `token` parameter, the verify
+ * endpoint finds no such row, and every browser sign-in lands back on
+ * `/sign-in` — while the unit suite, which follows the emailed link, passes.
+ */
+const MAGIC_LINK_PREFIX = "magic-link:";
 
 /**
  * Sign `page` in as `email`, ending on an authenticated page with a Player.
