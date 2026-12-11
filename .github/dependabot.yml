@@ -11,6 +11,9 @@ updates:
       # condition in docs/known-issues.md ("TypeScript 7 cannot be adopted yet").
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
+      # Same reason; see "vitest 5 cannot be adopted yet".
+      - dependency-name: vitest
+        update-types: ["version-update:semver-major"]
     groups:
       # The passkey and drizzle-adapter packages peer-depend on the exact
       # better-auth core they ship with, so one bumped alone fails `npm ci`
