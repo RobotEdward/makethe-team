@@ -5,7 +5,25 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      # A held-back PR occupies one of the five slots indefinitely; with four
+      # more left open, no new update could arrive (Aug–Dec 2026). Recheck
+      # condition in docs/known-issues.md ("TypeScript 7 cannot be adopted yet").
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+    groups:
+      # The passkey and drizzle-adapter packages peer-depend on the exact
+      # better-auth core they ship with, so one bumped alone fails `npm ci`
+      # (PR #14). Listed before the catch-all because a dependency joins the
+      # first group it matches.
+      better-auth:
+        patterns: ["better-auth", "@better-auth/*"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
