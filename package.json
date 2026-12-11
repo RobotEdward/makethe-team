@@ -33,7 +33,7 @@
     "@better-auth/passkey": "^1.7.30",
     "better-auth": "^1.7.30",
     "drizzle-orm": "^0.45.2",
-    "hono": "^4.13.1",
+    "hono": "^5.0.0",
     "uqr": "^0.1.3"
   },
   "devDependencies": {
