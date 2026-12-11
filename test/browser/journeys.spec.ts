@@ -563,9 +563,17 @@ function pickerRow(page: Page, name: string) {
   return page.locator("li[data-player]").filter({ hasText: name });
 }
 
-/** The radio for one side on one player's row — the thing a save actually posts. */
+/**
+ * The radio for one side on one player's row — the thing a save actually posts.
+ *
+ * By role, not `getByLabel`: the side's name sits on the wrapping
+ * `<label aria-label="Team A">`, which `getByLabel` matches itself. Checking
+ * and focusing through a label reach its input, so most assertions passed
+ * anyway, but `toBeFocused()` compares the label and failed from 6 September
+ * until 11 December 2026 while focus was in fact on the radio.
+ */
 function sideRadio(page: Page, name: string, side: string) {
-  return pickerRow(page, name).getByLabel(side, { exact: true });
+  return pickerRow(page, name).getByRole("radio", { name: side, exact: true });
 }
 
 test.describe("the team picker, javascript off", () => {
