@@ -51,9 +51,10 @@ Each of these has shipped at least once. None is caught by a fetch-level test.
 - **A `style="…"` attribute is stripped.** `style-src` is hash-only with no `style-src-attr`, and a
   hash cannot authorise an attribute. Use a declared class. Never add `'unsafe-inline'`
   or `'unsafe-hashes'`.
-- **A stored value indexing a lookup table can be `undefined`.** `fixtures.lifecycle`,
-  `responses.status` and `responses.team` are all `text NOT NULL` with **no CHECK constraint**, so
-  the TypeScript type is a claim about the schema, not a guarantee about the rows. `escapeHtml(undefined)`
+- **A stored value indexing a lookup table can be `undefined`.** `fixtures.lifecycle` and
+  `responses.status` are `text NOT NULL`, and `responses.team` is nullable `text`. None has a
+  **CHECK constraint**, so the TypeScript type is a claim about the schema, not a guarantee about
+  the rows. `escapeHtml(undefined)`
   throws and 500s the page. This shipped six times in one milestone.
   `test/stored-lookups.test.ts` enumerates every such lookup — add new ones there.
 - **A backtick inside a CSS comment in `styles.ts` terminates the template literal.** `tsc` reports
@@ -91,7 +92,7 @@ Four rules, each earned the expensive way. Fuller version with the evidence in
 
 ## Process calibration
 
-Most work here is the brainstorming skill's **bounded** path: short design in
+Most work here is **bounded**: short design in
 chat, approval, implement — no spec file, no plan document, no subagent
 fan-out. Classifying a task as **architectural** (spec doc + implementation
 plan + subagent execution) requires the maintainer's explicit agreement to
