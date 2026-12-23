@@ -57,6 +57,7 @@ export function fixtureRowsFor(game: Game, now: Date, horizon: Date): FixtureIns
     prefersEvenNumbers: game.prefersEvenNumbers,
     shortWarningOffsetHours: game.shortWarningOffsetHours,
     durationMinutes: game.durationMinutes,
+    matchPricePence: game.matchPricePence,
   }));
 }
 

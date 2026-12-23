@@ -131,6 +131,7 @@ import { renderSquadMemberPage } from "../views/squad-member.js";
 import { rowName } from "../views/team-picker.js";
 import { notifyPromotedPlayer, notifyReleasedSubs } from "./respond.js";
 import { inviteDuePhrase } from "./invite-due.js";
+import { fixturePaymentsParams } from "./payments.js";
 
 /**
  * Owner-facing game management, mounted at `/g/*` (see `GAMES_PREFIX` in
@@ -1811,6 +1812,7 @@ async function ownerFixtureParams(
       : undefined,
     cancellationReason: fixture.cancellationReason,
     result,
+    payments: await fixturePaymentsParams(db, game, fixture, squad, now),
     // M34. Only a gated Game, and only while the fixture is still taking
     // answers: a played or cancelled fixture releases nothing, so a panel
     // offering to invite the next group would be a control with no effect.

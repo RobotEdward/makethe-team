@@ -1,7 +1,7 @@
 # Information architecture
 
 Every screen in Make The Team: who reaches it, how, what is on it, and why it is shaped that
-way. Current as of 23 September 2026 (after M66). It replaces `screens.md`, which stopped at
+way. Current as of 23 December 2026 (after M70). It replaces `screens.md`, which stopped at
 M52; that file, with its milestone-by-milestone history, is in `docs/history/`.
 
 The machine-checked list of every page is `test/browser/catalogue.ts` — the browser suite
@@ -41,11 +41,12 @@ exists to someone not allowed to see it.
   teams / message / history / add a guest.
 - **Back-links.** A page *below* a fixture or game ends in one text back-link: "Back to the
   fixture" (picker page, add a guest, what has happened), "Back to the game" (organiser
-  fixture, past fixtures, invite order), "Back" (message the squad). Top-level pages — the
+  fixture, past fixtures, invite order, payments), "Back" (message the squad). Top-level pages — the
   dashboard, account, both game renderings, the player's fixture page, admin pages — have none;
   the header does that job.
 - **Jump to.** The organiser's fixture page, the longest in the product, opens with a
-  `Jump to` strip: `Squad`, `Teams`, `Messages and history`.
+  `Jump to` strip: `Squad`, `Payments` (when there is a section for it), `Teams`, `Messages and
+  history`.
 - **Wide column.** Above 64rem the organiser's fixture page and the picker page widen to 52rem;
   everything else stays a phone-width column.
 
@@ -68,6 +69,7 @@ email ─► /r/:token        answer a fixture
 │  ├─ /g/:id/invites      invite order          /g/:id/invite/rotate
 │  ├─ /g/:id/message      message everyone
 │  ├─ /g/:id/fixtures     past fixtures
+│  ├─ /g/:id/payments     who owes what (organiser) ─► …/setup, …/player/:player
 │  ├─ /g/:id/squad/:player ─► …/remove
 │  └─ /g/:id/f/:fixture   a fixture (organiser or player rendering)
 │     ├─ …/teams          team picker page (delegate, or organiser)
@@ -275,7 +277,7 @@ One form. Name, venue, address; day and how often; kickoff and minutes; minimum 
 - `Invites` — `Ask in priority order` and `Edit the invite order →`. Head starts live on the
   invite order; a save whose new times would ask a group after the cut-off is refused here.
 - `Advanced` — time zone, venue link, how long a result stays open to argument.
-- `Archive this game` (danger link) at the foot.
+- `Payments and cost per player` (link, §3.11), then `Archive this game` (danger link) at the foot.
 
 Editing never moves a fixture people have already been emailed about.
 
@@ -284,7 +286,7 @@ Editing never moves a fixture people have already been emailed about.
 ### 3.2 A game, as organiser — `GET /g/:id`
 Game (h1); problem and broadcast receipt; venue; odd-maximum nudge; archived banner; `Edit this
 game`; `See this as a player`; last result; `Coming up` (compact date, status, count);
-`Past fixtures`; **`Squad (N)`** — each row the name, `organiser (you)`, `(guest)`, the two
+`Past fixtures`; `Payments`; **`Squad (N)`** — each row the name, `organiser (you)`, `(guest)`, the two
 amber reachability markers (messages failing, not seen for 14 days), `Auto-declining` and
 `Unconfirmed` pills, and a `Manage` disclosure (view, change role, remove); `Standings`; the
 `Invite people` card (link, `Copy`, `Show the QR code`, `Replace this link`); `Message
@@ -307,7 +309,7 @@ player`; status and capacity; `Open it now` (scheduled only); over-capacity; the
 confirmation ("<game> is full (10 of 10). Add Nadia anyway?"); **result panel** and player of the
 match (played only, §2.6);
 **`Squad`** — In/Out segments per member (`Promote` for the waitlisted, `Invite now` for the
-not-yet-asked), guests with `Remove`, "marked in by …" lines; `Invite progress` (gated games);
+not-yet-asked), guests with `Remove`, "marked in by …" lines; `Payments` (from kickoff, tracked games only, §3.11); `Invite progress` (gated games);
 **`Teams`**; `Who picks the teams?`; `Add a guest`; `Post to WhatsApp`; `Message players` and
 `What has happened`; "Back to the game"; freshness.
 
@@ -384,6 +386,29 @@ by day. Titles are a fixed vocabulary (`Opened for answers`, `Answered: in`, `Se
 `An email could not be sent`…). No actor reads `Automatically`.
 
 ![What has happened](../guide/images/fixture-timeline.png)
+
+### 3.11 Payments — `/g/:id/payments` and below
+What each player owes for the matches they have played, less what they have paid (M70). The app
+takes no money. **Organisers only: no player sees a balance, their own included, and nobody is
+prompted to pay.** Still works on an archived game.
+
+- **`Track payments` — `…/payments/setup`.** Once, before anything is recorded: the cost per
+  player and the day to count from, then `What does everyone owe today?`, one amount per person
+  worked out from who played and editable. The preview is a GET and writes nothing. Can be run
+  again until the first payment or correction.
+- **`Payments` — `…/payments`.** The total owed and in credit, then everybody by balance,
+  biggest debt first. Guests and people who have left are listed only while their balance is not
+  zero. `Cost per player` changes the price of matches that have not kicked off; 0 stops
+  charging.
+- **One player — `…/payments/player/:player`.** The balance; `Paid £35 in full` (primary);
+  disclosures for a different amount and for a write-off or correction; `History`, newest first,
+  each match with `No charge` and each entry with `Undo`. Undone entries stay, struck through.
+- **On the fixture page**, from kickoff: everyone who was in, guests included, with `Paid £5` and
+  `No charge`, or `Covered` for somebody whose balance already pays for it.
+
+A match is charged to whoever is `in` on it, so correcting the squad corrects the balances.
+
+![Everyone's balance](../guide/images/payments.png)
 
 ## 4. Admin
 

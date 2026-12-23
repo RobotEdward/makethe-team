@@ -412,6 +412,34 @@ There's a matching **Post to WhatsApp too** button under the **Message
 players** form, for when what you're sending the squad by email is worth a
 line in the group as well.
 
+## Keeping track of payments
+
+![Everyone's balance in one game, biggest debt first, with the cost per player underneath](images/payments.png)
+
+If you collect money for the pitch, **Payments** on the game page keeps count of
+who owes what. It doesn't take payments: people pay you however they do now, and
+you record it here. Only organisers can see any of this. Your players aren't
+shown a balance and aren't asked for anything.
+
+The first time, it asks what a match costs each player and which day to count
+from. The day after you last collected is a good choice. Then it lists everyone
+with what they'd owe for the matches since, so you can put right anybody who has
+already paid before you press **Start tracking payments**.
+
+After that, matches add themselves up. For people who pay on the night, the
+fixture page has a **Payments** section from kickoff, with **Paid** and **No
+charge** beside each name, guests too. For people who pay every few months, open
+their name on the Payments page and press **Paid in full**, or record whatever
+amount they gave you. Pay ahead and they're in credit, and their next matches
+show as covered.
+
+You can also write off what somebody owes, or correct a balance up or down and
+say why. If you record something by mistake, **Undo** takes it back out and
+leaves a line in the history to show it was there.
+
+Changing the cost only affects matches that haven't kicked off yet. And if you
+correct who played in a match, the balances follow.
+
 ## Replacing the invite link
 
 If the link ends up somewhere you'd rather it hadn't — a public group, a work

@@ -405,6 +405,15 @@ export const SHOTS: Shot[] = [
     persona: "organiser",
   },
   {
+    id: "payments",
+    chapter: "05-running-your-squad",
+    title: "Keeping track of payments",
+    route: "/g/:id/payments",
+    shows: "Everyone's balance in one game, biggest debt first, with the cost per player underneath.",
+    path: (w) => `/g/${w.gameId}/payments`,
+    persona: "organiser",
+  },
+  {
     id: "past-fixtures",
     chapter: "07-your-own-fixtures",
     title: "Games you've already played",

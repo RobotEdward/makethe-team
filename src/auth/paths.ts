@@ -365,6 +365,36 @@ export function gamePastFixturesPath(gameId: string): string {
   return `/g/${gameId}/fixtures`;
 }
 
+/** Who owes what in one game (M70). Organiser only, like everything below it. */
+export function paymentsPath(gameId: string): string {
+  return `/g/${gameId}/payments`;
+}
+
+/** The one-time setup. Its GET previews and writes nothing; its POST starts tracking. */
+export function paymentsSetupPath(gameId: string): string {
+  return `${paymentsPath(gameId)}/setup`;
+}
+
+export function paymentsPricePath(gameId: string): string {
+  return `${paymentsPath(gameId)}/price`;
+}
+
+/** Under `player/` so an id can never be read as `setup` or `price`. */
+export function playerPaymentsPath(gameId: string, playerId: string): string {
+  return `${paymentsPath(gameId)}/player/${playerId}`;
+}
+
+export type PlayerPaymentAction = "payment" | "correction" | "no-charge" | "reverse";
+
+export function playerPaymentActionPath(gameId: string, playerId: string, action: PlayerPaymentAction): string {
+  return `${playerPaymentsPath(gameId, playerId)}/${action}`;
+}
+
+/** "Paid £5" and "No charge" on the fixture page, on the night. */
+export function fixturePaymentsPath(gameId: string, fixtureId: string): string {
+  return `/g/${gameId}/f/${fixtureId}/payments`;
+}
+
 /** Where a result claim posts (BR-37). Values, never a candidate id. */
 export function resultPath(gameId: string, fixtureId: string): string {
   return `${fixturePath(gameId, fixtureId)}/result`;

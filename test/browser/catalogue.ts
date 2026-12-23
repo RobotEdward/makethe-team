@@ -132,6 +132,27 @@ export const CATALOGUE: CataloguePage[] = [
     note: "The fixtures a game has already had — every one for an organiser, cancelled ones included; the played ones a member was in.",
   },
   {
+    id: "payments-setup",
+    title: "Track payments",
+    path: (w) => `/g/${w.busyGameId}/payments/setup?price=5&from=2026-01-01`,
+    persona: "owner",
+    note: "M70's setup, second step: what everybody owes today. The busy game is never set up, so the page stays reachable; a GET that writes nothing.",
+  },
+  {
+    id: "payments",
+    title: "Payments",
+    path: (w) => `/g/${w.gameId}/payments`,
+    persona: "owner",
+    note: "Everybody's balance, biggest debt first, and the cost per player (M70). Organiser only.",
+  },
+  {
+    id: "player-payments",
+    title: "One player's payments",
+    path: (w) => `/g/${w.gameId}/payments/player/${w.memberPlayerId}`,
+    persona: "owner",
+    note: "A player's matches, payments and corrections, and the controls to record one (M70). Organiser only: no player sees their own.",
+  },
+  {
     id: "player-game",
     title: "Game (player)",
     path: (world) => `/g/${world.gameId}`,

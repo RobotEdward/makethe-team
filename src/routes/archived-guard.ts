@@ -14,6 +14,22 @@ import { renderNotFoundPage } from "../views/not-found.js";
 export const ARCHIVE_ACTION_PATHS = ["/g/:id/archive", "/g/:id/unarchive"] as const;
 
 /**
+ * Money is still owed after a game stops (M70), so an organiser can go on
+ * settling up while it is archived.
+ */
+export const PAYMENT_ACTION_PATHS = [
+  "/g/:id/payments/setup",
+  "/g/:id/payments/price",
+  "/g/:id/payments/player/:playerId/payment",
+  "/g/:id/payments/player/:playerId/correction",
+  "/g/:id/payments/player/:playerId/no-charge",
+  "/g/:id/payments/player/:playerId/reverse",
+  "/g/:id/f/:fixtureId/payments",
+] as const;
+
+export const ARCHIVED_ALLOWED_PATHS: readonly string[] = [...ARCHIVE_ACTION_PATHS, ...PAYMENT_ACTION_PATHS];
+
+/**
  * Refuse every `POST` under `/g/:id/*` while the game is archived (M41).
  *
  * One middleware rather than a check in each handler, because the failure it
@@ -37,7 +53,7 @@ export const archivedGameGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
   // nothing after the id — and `new` is not a game. Only a path with
   // something after the id is an action on an existing game.
   if (segments.length < 3) return next();
-  if (ARCHIVE_ACTION_PATHS.some((action) => matchesAction(segments, action))) return next();
+  if (ARCHIVED_ALLOWED_PATHS.some((action) => matchesAction(segments, action))) return next();
   const db = getDb(c.env.DB);
   const [row] = await db
     .select({ archivedAt: games.archivedAt })
@@ -50,10 +66,15 @@ export const archivedGameGuard: MiddlewareHandler<AppEnv> = async (c, next) => {
 
 /**
  * `c.req.routePath` is the *middleware's* registered path (`/g/:id/*`), not
- * the handler's, so the exemption is decided on the concrete path: exactly
- * one segment after the id, and it must be the action word.
+ * the handler's, so the exemption is decided on the concrete path: the same
+ * number of segments, each equal to the pattern's unless that one is a
+ * parameter. Segment by segment, so a game or player id that happens to spell
+ * an action word cannot match.
  */
 function matchesAction(segments: readonly string[], action: string): boolean {
-  const word = action.split("/").pop();
-  return segments.length === 3 && segments[0] === "g" && segments[2] === word;
+  const pattern = action.split("/").filter(Boolean);
+  return (
+    pattern.length === segments.length &&
+    pattern.every((part, index) => part.startsWith(":") || part === segments[index])
+  );
 }

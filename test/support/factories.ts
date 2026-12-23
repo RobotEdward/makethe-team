@@ -98,6 +98,7 @@ const RESET_TABLES = [
   "fixture_results",
   "fixture_result_claims",
   "fixture_potm_votes",
+  "payment_entries",
   "responses",
   "memberships",
   "invite_tiers",

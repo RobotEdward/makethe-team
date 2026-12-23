@@ -996,6 +996,25 @@ describe("no password field anywhere (TR-16)", () => {
         new Request(`${ORIGIN}/g/${gameId}/f/${fixtureId}/message`, { headers: { cookie } }),
       );
 
+      // Payments (M70): the setup page while the game tracks nothing, then the
+      // two pages that exist only once it does.
+      await capture(
+        "payments setup",
+        /What does everyone owe today/,
+        new Request(`${ORIGIN}/g/${gameId}/payments/setup?price=5&from=2026-01-01`, { headers: { cookie } }),
+      );
+      await db.update(games).set({ matchPricePence: 500, paymentsFrom: new Date(0) }).where(eq(games.id, gameId));
+      await capture(
+        "payments",
+        /Cost per player/,
+        new Request(`${ORIGIN}/g/${gameId}/payments`, { headers: { cookie } }),
+      );
+      await capture(
+        "player payments",
+        /Record a payment/,
+        new Request(`${ORIGIN}/g/${gameId}/payments/player/${player!.id}`, { headers: { cookie } }),
+      );
+
       const cancelToken = await signCancelToken(
         {
           ownerPlayerId: player!.id,
@@ -1260,6 +1279,9 @@ describe("no password field anywhere (TR-16)", () => {
         "invite order",
         "game edit",
         "past fixtures",
+        "payments",
+        "payments setup",
+        "player payments",
         "owner fixture",
         "team picker",
         "message everyone",
@@ -1466,6 +1488,9 @@ describe("no password field anywhere (TR-16)", () => {
       "game overview",
       "game edit",
       "past fixtures",
+      "payments",
+      "payments setup",
+      "player payments",
       "owner fixture",
       "team picker",
       "fixture timeline",
@@ -1528,6 +1553,20 @@ describe("no password field anywhere (TR-16)", () => {
  */
 function pinRoutesToPages(capturedPageNames: readonly string[]): void {
   const EXCLUDED_ROUTES: Readonly<Record<string, string>> = {
+    "POST /g/:id/payments/setup":
+      "a 303, or renderPaymentsSetupPage again on a 422 — the template GET " +
+      "/g/:id/payments/setup already covers (M70).",
+    "POST /g/:id/payments/price":
+      "a 303, or renderPaymentsPage again on a 422 — covered by GET /g/:id/payments.",
+    "POST /g/:id/payments/player/:playerId/payment":
+      "a 303, or renderPlayerPaymentsPage again on a 422 — covered by GET " +
+      "/g/:id/payments/player/:playerId.",
+    "POST /g/:id/payments/player/:playerId/correction":
+      "the same two answers as its payment sibling above.",
+    "POST /g/:id/payments/player/:playerId/no-charge": "a 303 or the 404 page; no template of its own.",
+    "POST /g/:id/payments/player/:playerId/reverse": "a 303 or the 404 page; no template of its own.",
+    "POST /g/:id/f/:fixtureId/payments":
+      "a 303 back to the owner fixture page, or the 404 page; no template of its own.",
     "POST /g/:id/f/:fixtureId/answer":
       "renders no HTML of its own (M52) — a 303 back to GET /g/:id, or a " +
       "plain-text 403/400/404. The page it returns to is already enumerated " +
@@ -1868,6 +1907,9 @@ function pinRoutesToPages(capturedPageNames: readonly string[]): void {
     "GET /g/:id/edit": "game edit",
     "GET /g/:id/invites": "invite order",
     "GET /g/:id/fixtures": "past fixtures",
+    "GET /g/:id/payments": "payments",
+    "GET /g/:id/payments/setup": "payments setup",
+    "GET /g/:id/payments/player/:playerId": "player payments",
     "GET /g/:id/squad/:playerId/remove": "squad remove confirm",
     "GET /g/:id/archive": "archive game confirm",
     "GET /g/:id/invite/rotate": "rotate invite confirm",

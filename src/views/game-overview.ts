@@ -3,6 +3,7 @@ import {
   gameEditPath,
   gameInviteRotatePath,
   gamePastFixturesPath,
+  paymentsPath,
   gameUnarchivePath,
   gameMessagePath,
   gamePath,
@@ -233,6 +234,7 @@ export function renderGameOverviewPage(params: GameOverviewParams): string {
     <ul class="fixtures">${fixtureItems || "<li>No fixtures scheduled.</li>"}</ul>
 
     <p><a href="${escapeHtml(gamePastFixturesPath(gameId))}">Past fixtures</a></p>
+    <p><a href="${escapeHtml(paymentsPath(gameId))}">Payments</a></p>
 
     <h2>Squad (${squad.length})</h2>
     <ul class="squad">${squadItems || "<li>Nobody has joined yet.</li>"}</ul>

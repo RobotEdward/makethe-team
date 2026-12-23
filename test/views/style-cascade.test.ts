@@ -215,7 +215,7 @@ describe("pageStyles cascade order", () => {
         "which silently stopped seeing the array fails here; if you added a " +
         "block, update it. If the scan can no longer see the page at all, fix " +
         "the scan before trusting the assertions below.",
-    ).toHaveLength(9);
+    ).toHaveLength(10);
   });
 
   it("lists every selector two of a page's blocks declare", () => {

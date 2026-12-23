@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from "../domain/audit.js";
 import { INITIAL_LIFECYCLE, LIFECYCLES } from "../domain/lifecycle.js";
+import { CORRECTION_REASONS, PAYMENT_KINDS } from "../domain/payments/entry.js";
 import { INITIAL_PICKER_MODE, PICKER_MODES } from "../domain/picker.js";
 import { RESULT_OUTCOMES } from "../domain/result.js";
 import { NOTIFICATION_STATUSES, NOTIFICATION_TYPES } from "../notify/dedupe-key.js";
@@ -252,6 +253,21 @@ export const games = sqliteTable("games", {
    */
   gatedInvitesEnabled: integer("gated_invites_enabled", { mode: "boolean" }).notNull().default(false),
   /**
+   * M70. What one player owes for one match, in pence. Null until an organiser
+   * sets payments up, and zero means "stop charging for new matches" — the two
+   * are different: zero keeps the balances already run up.
+   *
+   * Copied onto each fixture (`fixtures.matchPricePence`), so raising it does
+   * not re-price a match people have already played.
+   */
+  matchPricePence: integer("match_price_pence"),
+  /**
+   * M70. The instant payment tracking starts: local midnight on the day the
+   * organiser chose. Matches before it are never charged for, because nobody
+   * recorded who paid for them. Null means payments are not set up.
+   */
+  paymentsFrom: integer("payments_from", { mode: "timestamp_ms" }),
+  /**
    * Unread since M69, which replaced this fallback with head starts
    * (`everyoneElseAskAfterHours` below, `invite_tiers.ask_after_hours`).
    * Dropped by a later migration, once no running worker selects it.
@@ -425,6 +441,10 @@ export const fixtures = sqliteTable(
     prefersEvenNumbers: integer("prefers_even_numbers", { mode: "boolean" }).notNull(),
     shortWarningOffsetHours: integer("short_warning_offset_hours").notNull(),
     durationMinutes: integer("duration_minutes").notNull(),
+    // M70. Null when payments were not set up for this match. Unlike the five
+    // above, a price change also reaches fixtures that are already `open`: see
+    // `changeMatchPrice` in src/domain/payments/record.ts.
+    matchPricePence: integer("match_price_pence"),
     // Cache, written only inside the Durable Object critical section from M2 (TR-10).
     inCount: integer("in_count").notNull().default(0),
     waitlistCount: integer("waitlist_count").notNull().default(0),
@@ -490,6 +510,50 @@ export const fixtures = sqliteTable(
   (t) => [
     uniqueIndex("fixtures_game_kickoff_unique").on(t.gameId, t.kicksOffAt),
     index("fixtures_lifecycle_kickoff_idx").on(t.lifecycle, t.kicksOffAt),
+  ],
+);
+
+/**
+ * What an organiser has recorded about one player's money in one game (M70).
+ *
+ * **Charges are not here.** What a player owes for matches is derived from
+ * their `in` responses and each fixture's price, so correcting who played
+ * corrects the balance with no second write to forget.
+ *
+ * A mistake is reversed (`reversedAt`), never deleted: "where did my £35 go?"
+ * has to stay answerable.
+ */
+export const paymentEntries = sqliteTable(
+  "payment_entries",
+  {
+    id: text("id").primaryKey(),
+    gameId: text("game_id").notNull().references(() => games.id),
+    playerId: text("player_id").notNull().references(() => players.id),
+    kind: text("kind", { enum: PAYMENT_KINDS }).notNull(),
+    /** Only on a correction. */
+    reason: text("reason", { enum: CORRECTION_REASONS }),
+    /**
+     * Signed pence, positive in the player's favour. Zero on a `no_charge`
+     * row: what that is worth is the fixture's own price, and only while the
+     * player is still `in`, so storing a figure would leave stray credit
+     * behind when they are marked out.
+     */
+    amountPence: integer("amount_pence").notNull(),
+    /** The match this was recorded against, when it was recorded against one. */
+    fixtureId: text("fixture_id").references(() => fixtures.id),
+    note: text("note"),
+    createdByPlayerId: text("created_by_player_id").notNull().references(() => players.id),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(nowMs),
+    reversedAt: integer("reversed_at", { mode: "timestamp_ms" }),
+    reversedByPlayerId: text("reversed_by_player_id").references(() => players.id),
+  },
+  (t) => [
+    index("payment_entries_game_player_idx").on(t.gameId, t.playerId),
+    // One live payment and one live "no charge" per player per match. A second
+    // tap on a slow connection would otherwise credit the player twice.
+    uniqueIndex("payment_entries_match_unique")
+      .on(t.fixtureId, t.playerId, t.kind)
+      .where(sql`${t.fixtureId} is not null and ${t.reversedAt} is null`),
   ],
 );
 

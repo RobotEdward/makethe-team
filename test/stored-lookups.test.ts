@@ -20,6 +20,7 @@ import { renderStandingsSection } from "../src/views/league-table.js";
 import { buildLeagueTable, standingsSortOrDefault } from "../src/domain/league-table.js";
 import { audienceSelectsStatus } from "../src/domain/broadcast-audience.js";
 import { deriveResult, tally } from "../src/domain/result.js";
+import { correctionLabel } from "../src/domain/payments/entry.js";
 import { outcomeNames, renderResultPanel } from "../src/views/result.js";
 import type { SquadMember } from "../src/db/queries.js";
 import {
@@ -116,6 +117,11 @@ function facts(lifecycle: "open" | never = "open") {
  * "undefined" — the three shapes this defect takes.
  */
 const LOOKUPS: readonly { name: string; column: string; reach: () => string }[] = [
+  {
+    name: "correctionLabel (src/domain/payments/entry.ts)",
+    column: "payment_entries.reason",
+    reach: () => correctionLabel(OUT_OF_UNION),
+  },
   {
     name: "audienceSelectsStatus (src/domain/broadcast-audience.ts)",
     column: "responses.status",

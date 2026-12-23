@@ -225,6 +225,14 @@
       "shows": "One fixture's history as its organiser sees it (M46, narrowed by M47): plain-English entries newest first, with 'Automatically' where the app acted on its own and a name where somebody did."
     },
     {
+      "id": "payments",
+      "chapter": "05-running-your-squad",
+      "title": "Keeping track of payments",
+      "route": "/g/:id/payments",
+      "image": "images/payments.png",
+      "shows": "Everyone's balance in one game, biggest debt first, with the cost per player underneath."
+    },
+    {
       "id": "past-fixtures",
       "chapter": "07-your-own-fixtures",
       "title": "Games you've already played",

@@ -438,6 +438,27 @@ export async function buildGuideWorld(page: Page, browser: Browser): Promise<Gui
 
   await seedSeason(page, gameId, fixture.id, idFor);
 
+  // Payments (M70), after the season so there are matches to charge for. Two
+  // people have settled and one has paid ahead, so the page shows all three
+  // kinds of balance rather than thirteen debts.
+  const pay = async (path: string, form: Record<string, string>) => {
+    const response = await page.request.post(`${BASE_URL}/g/${gameId}/payments${path}`, {
+      form,
+      headers: { origin: BASE_URL },
+      maxRedirects: 0,
+    });
+    if (response.status() !== 303) throw new Error(`guide payments: ${path} answered ${response.status()}`);
+  };
+  const paidAt = Date.now();
+  await pay("/setup", {
+    price: "5",
+    from: new Date(paidAt - 70 * 864e5).toISOString().slice(0, 10),
+    asOf: String(paidAt),
+  });
+  for (const [handle, amount] of [["tom", "30"], ["ken", "30"], ["priya", "50"], ["lucy", "15"]] as const) {
+    await pay(`/player/${idFor(`${handle}@example.test`)}/payment`, { amount });
+  }
+
   const demo = await buildOverrideDemo(page, browser, slot);
   const hiddenSquadToken = await buildVisibilityDemo(page, browser, slot);
   const resultDemo = await buildResultDemo(page, browser, slot);

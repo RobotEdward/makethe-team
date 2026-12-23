@@ -17,6 +17,7 @@ import { push } from "./routes/push.js";
 import { pwa } from "./routes/pwa.js";
 import { respond } from "./routes/respond.js";
 import { resultsRoutes } from "./routes/results.js";
+import { paymentsRoutes } from "./routes/payments.js";
 import { robots } from "./routes/robots.js";
 import { cspHeader } from "./security/csp.js";
 import { tokenRateLimit } from "./security/rate-limit.js";
@@ -218,6 +219,9 @@ export function createApp(): Hono<AppEnv> {
   // no-store` header — the panel shows who voted for what, which is squad
   // membership by another name.
   app.route("/", resultsRoutes);
+  // `/g/:id/payments` (M70), under the same `/g/*` session mount and `private,
+  // no-store` header: who owes what is the organiser's business alone.
+  app.route("/", paymentsRoutes);
 
   // A bare string, and it stays that way. An unrouted path is reached by a
   // scanner, not by a person tapping a link — `test/routes/not-found.test.ts`

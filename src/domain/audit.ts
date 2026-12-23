@@ -253,6 +253,14 @@ export const AUDIT_ACTIONS = [
   // deferrals: nothing depends on it, and the panel is on the fixture page
   // whenever they next open it.
   "fixture.result_nudge_email_deferred",
+  // M70. All recorded against the game, because a balance belongs to a player
+  // *in a game*. The payload carries ids and pence, never a name and never the
+  // free-text note, which erasure could not reach in here.
+  "game.payments_set_up",
+  "game.match_price_changed",
+  "game.payment_recorded",
+  "game.payment_corrected",
+  "game.payment_reversed",
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

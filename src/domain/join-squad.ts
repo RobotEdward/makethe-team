@@ -78,7 +78,7 @@ export function isPlausibleEmail(value: string): boolean {
  * 500, because "we could not tell what went wrong" must not be answered with
  * "you're already in the squad".
  */
-function isUniqueViolation(error: unknown): boolean {
+export function isUniqueViolation(error: unknown): boolean {
   for (let current: unknown = error, depth = 0; current instanceof Error && depth < 5; depth++) {
     if (current.message.includes("UNIQUE constraint failed")) return true;
     current = current.cause;

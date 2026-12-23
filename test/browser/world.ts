@@ -341,6 +341,28 @@ async function seedMatchHistory(
   return lastNightFixtureId;
 }
 
+/**
+ * Payments set up and one recorded, through the app's own forms (M70), so the
+ * balances page shows debt, a history with every kind of line in it, and last
+ * night's fixture page has its section. Without it `/payments` redirects to
+ * setup and the catalogue would photograph the wrong page twice.
+ */
+async function seedPayments(page: Page, gameId: string, memberId: string): Promise<void> {
+  const send = async (path: string, form: Record<string, string>) => {
+    const response = await page.request.post(`${BASE_URL}/g/${gameId}/payments${path}`, {
+      form,
+      headers: { origin: BASE_URL },
+      maxRedirects: 0,
+    });
+    if (response.status() !== 303) throw new Error(`seedPayments: ${path} answered ${response.status()}`);
+  };
+  const now = Date.now();
+  const from = new Date(now - 60 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  await send("/setup", { price: "5", from, asOf: String(now) });
+  await send(`/player/${memberId}/payment`, { amount: "20", note: "Cash after the match" });
+  await send(`/player/${memberId}/correction`, { amount: "2.50", reason: "other", effect: "more", note: "Lost bib" });
+}
+
 /** One seeded member of the busy game. */
 interface BusyMember {
   id: string;
@@ -652,6 +674,8 @@ export async function seedWorld(
   // owner are resolved, and before the tokens: it runs a cron, and the open
   // fixture above is already fixed by id so a second sweep cannot move it.
   const lastNightFixtureId = await seedMatchHistory(page, gameId, [owner.id, member.id, legacyMemberId]);
+
+  await seedPayments(page, gameId, member.id);
 
   const busyFixtureId =
     busy === null ? fixture.id : await fillBusyFixture(page, busy.gameId, busy.members);

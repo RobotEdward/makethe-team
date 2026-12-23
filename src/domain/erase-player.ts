@@ -6,6 +6,7 @@ import {
   account,
   notificationLog,
   passkey,
+  paymentEntries,
   players,
   pushSubscriptions,
   session,
@@ -303,6 +304,10 @@ export async function erasePlayer(params: ErasePlayerParams): Promise<ErasePlaye
     .update(notificationLog)
     .set({ error: null })
     .where(and(eq(notificationLog.playerId, playerId), sql`${notificationLog.error} is not null`));
+
+  // M70. A note on somebody's payments is about them by construction, unlike
+  // the free text on a fixture. The amounts stay: they are the game's accounts.
+  await db.update(paymentEntries).set({ note: null }).where(eq(paymentEntries.playerId, playerId));
 
   await db.batch([
     db

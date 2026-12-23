@@ -1786,6 +1786,40 @@ export const WIDE_COLUMN_CSS = `
   }
 `;
 
+/**
+ * Payments (M70): the balances page, one player's payments, the setup list and
+ * the section on the organiser's fixture page.
+ *
+ * Its own list class rather than `ul.squad`, whose row places a form in a
+ * fixed grid cell: a second form there is painted over the first.
+ */
+export const PAYMENTS_CSS = `
+  ul.pay-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; border-top: 1px solid var(--line); }
+  .pay-list li { border-bottom: 1px solid var(--line); }
+  .pay-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+    gap: var(--s-0) var(--s-2); min-height: 52px; padding: var(--s-1) 0;
+  }
+  a.pay-row { color: inherit; text-decoration: none; }
+  a.pay-row:hover .pay-name { text-decoration: underline; }
+  .pay-name { display: block; color: var(--fg); font-weight: 600; overflow-wrap: anywhere; }
+  .pay-detail { display: block; color: var(--mut); font-size: var(--t-support); overflow-wrap: anywhere; }
+  .pay-amount { text-align: right; font-variant-numeric: tabular-nums; }
+  .pay-amount.pay-owes { color: var(--fg); font-weight: 700; }
+  .pay-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--s-1); }
+  .pay-end form { margin: 0; }
+  .pay-balance { margin-top: var(--s-2); font-size: var(--t-lead); font-weight: 700; color: var(--fg); }
+  .pay-section { margin-top: var(--s-5); }
+  /* The setup list's boxes. Narrow, so the name keeps the row; the ground and
+     border are the ones .field gives every other input. */
+  .pay-input {
+    width: 6.5rem; min-height: 44px; padding: var(--s-1) var(--s-2);
+    font: inherit; text-align: right; color: var(--fg); background: var(--field);
+    border: 1px solid var(--line); border-radius: var(--r-field);
+  }
+  .pay-input[aria-invalid="true"] { border-color: var(--warn); }
+`;
+
 export const PAGE_STYLE_BLOCKS = [
   FIXTURE_STYLES_CSS,
   PRIVACY_STYLES_CSS,
@@ -1813,6 +1847,7 @@ export const PAGE_STYLE_BLOCKS = [
   TIMELINE_CSS,
   RECORD_CSS,
   LEAGUE_CSS,
+  PAYMENTS_CSS,
   WIDE_COLUMN_CSS,
 ] as const;
 

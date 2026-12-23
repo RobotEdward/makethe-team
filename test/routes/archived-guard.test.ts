@@ -3,8 +3,9 @@ import { Hono } from "hono";
 import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "../../src/db/client.js";
 import type { AppEnv } from "../../src/env.js";
-import { archivedGameGuard, ARCHIVE_ACTION_PATHS } from "../../src/routes/archived-guard.js";
+import { archivedGameGuard, ARCHIVED_ALLOWED_PATHS } from "../../src/routes/archived-guard.js";
 import { broadcast } from "../../src/routes/broadcast.js";
+import { paymentsRoutes } from "../../src/routes/payments.js";
 import { gamesRoutes } from "../../src/routes/games.js";
 import { resultsRoutes } from "../../src/routes/results.js";
 import { insertGame, resetDatabase } from "../support/factories.js";
@@ -18,7 +19,7 @@ const db = getDb(env.DB);
  * excluded by the prefix.
  */
 function registeredGamePosts(): string[] {
-  const all = [gamesRoutes, broadcast, resultsRoutes].flatMap((router) => router.routes);
+  const all = [gamesRoutes, broadcast, resultsRoutes, paymentsRoutes].flatMap((router) => router.routes);
   const paths = all
     .filter((route) => route.method === "POST" && route.path.startsWith("/g/:id/"))
     .map((route) => route.path);
@@ -51,14 +52,18 @@ describe("archivedGameGuard", () => {
     expect(posts).toContain("/g/:id/message");
   });
 
-  it("refuses every registered POST on an archived game, except archive and unarchive", async () => {
+  it("refuses every registered POST on an archived game, except archiving and settling up", async () => {
     const gameId = await insertGame(db, { archivedAt: new Date("2026-08-28T09:00:00Z") });
     const { call } = harness();
     for (const path of registeredGamePosts()) {
       const response = await call("POST", concrete(path, gameId));
-      const exempt = ARCHIVE_ACTION_PATHS.some((action) => path === action);
+      const exempt = ARCHIVED_ALLOWED_PATHS.some((action) => path === action);
       expect(response.status, path).toBe(exempt ? 200 : 404);
     }
+  });
+
+  it("exempts only paths a router registers", () => {
+    expect(registeredGamePosts()).toEqual(expect.arrayContaining([...ARCHIVED_ALLOWED_PATHS]));
   });
 
   it("lets every registered POST through on a live game", async () => {

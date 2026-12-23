@@ -26,7 +26,7 @@ import { PRIVACY_STYLES_CSS } from "./styles.js";
 export const PRIVACY_CONTACT = "privacy@makethe.team";
 
 /** Shown at the foot of the page and changed whenever the content is. */
-export const PRIVACY_LAST_UPDATED = "18 August 2026";
+export const PRIVACY_LAST_UPDATED = "23 December 2026";
 
 interface Entry {
   what: string;
@@ -54,6 +54,10 @@ const HELD: readonly Entry[] = [
   {
     what: "How you sign in: your sessions, and any passkeys you have added.",
     why: "To keep you signed in, and to let you back in without a password. Passkeys are stored as public keys — the private half never leaves your device.",
+  },
+  {
+    what: "If your organiser tracks payments: what each match you played cost, what they have recorded you paying, and any correction or note they added.",
+    why: "So the organiser can tell who has paid for the pitch. It is their own record, only a game's organisers can see it, and no payment is taken here and no card or bank details are held.",
   },
   {
     what: "A record of the emails and push notifications we sent you, and whether each was delivered.",
@@ -186,7 +190,7 @@ export function renderPrivacyPage(): string {
 
     ${heading("kept")}
     <p>Your account and your answers are kept for as long as you have an account. You can end that yourself at any time — see below.</p>
-    <p><strong>The delivery and change records are kept indefinitely, and they outlive your account.</strong> When you delete your data those records stay, with your name taken out of them: they say that somebody was emailed, or that an organiser marked somebody in, without saying who. We would rather tell you that plainly than promise a tidy date we have not built.</p>
+    <p><strong>The delivery and change records are kept indefinitely, and they outlive your account.</strong> When you delete your data those records stay, with your name taken out of them: they say that somebody was emailed, or that an organiser marked somebody in, without saying who. The same goes for payments an organiser recorded: the amounts stay in the game's accounts and any notes about you are erased. We would rather tell you that plainly than promise a tidy date we have not built.</p>
 
     ${heading("rights")}
     <p>Two of these you can do yourself, right now, without asking anybody:</p>

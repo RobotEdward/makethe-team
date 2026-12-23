@@ -8,6 +8,7 @@ import {
   memberships,
   notificationLog,
   passkey,
+  paymentEntries,
   players,
   responses,
   session,
@@ -59,6 +60,16 @@ describe("resetDatabase", () => {
       fixtureId,
       playerId,
       source: "web",
+    });
+
+    await db.insert(paymentEntries).values({
+      id: crypto.randomUUID(),
+      gameId,
+      playerId,
+      kind: "payment",
+      amountPence: 500,
+      fixtureId,
+      createdByPlayerId: playerId,
     });
 
     await db.insert(notificationLog).values({
@@ -133,6 +144,7 @@ describe("resetDatabase", () => {
     expect(await db.select().from(fixtures)).toHaveLength(0);
     expect(await db.select().from(memberships)).toHaveLength(0);
     expect(await db.select().from(responses)).toHaveLength(0);
+    expect(await db.select().from(paymentEntries)).toHaveLength(0);
     expect(await db.select().from(notificationLog)).toHaveLength(0);
     expect(await db.select().from(auditLog)).toHaveLength(0);
     expect(await db.select().from(emailQuota)).toHaveLength(0);

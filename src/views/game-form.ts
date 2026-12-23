@@ -1,4 +1,4 @@
-import { inviteOrderPath, gameArchivePath } from "../auth/paths.js";
+import { inviteOrderPath, gameArchivePath, paymentsPath } from "../auth/paths.js";
 import type { FieldError } from "../domain/game-form.js";
 import {
   cellFieldName,
@@ -513,6 +513,7 @@ export function renderGameFormPage(params: GameFormPageParams): string {
         <button class="button primary" type="submit">${escapeHtml(submitLabel)}</button>
       </div>
     </form>
+    ${gameId === undefined ? "" : `<p><a href="${escapeHtml(paymentsPath(gameId))}">Payments and cost per player</a></p>`}
     ${gameId === undefined ? "" : `<p class="archive-link"><a class="danger-link" href="${escapeHtml(gameArchivePath(gameId))}">Archive this game</a></p>`}
   `;
 

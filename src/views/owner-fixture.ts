@@ -22,12 +22,14 @@ import { renderTeamPicker, renderTeamsReadOnly } from "./team-picker.js";
 import { renderFreshness } from "./freshness.js";
 import { renderInviteProgress, type InviteProgressParams } from "./invite-order.js";
 import { renderResultPanel, type ResultPanelParams } from "./result.js";
+import { renderFixturePayments, type FixturePaymentsParams } from "./payments.js";
 import { COPY_BUTTON_JS, FRESHNESS_JS, TEAM_PICKER_JS, WHATSAPP_LINKS_JS, type PageScriptBlock } from "./scripts.js";
 import {
   FIXTURE_STYLES_CSS,
   FORM_CSS,
   FRESHNESS_CSS,
   INVITE_ORDER_CSS,
+  PAYMENTS_CSS,
   RESULT_CSS,
   SQUAD_STYLES_CSS,
   TEAM_PICKER_CSS,
@@ -149,6 +151,11 @@ export interface OwnerFixtureParams {
    * only renders what it is given.
    */
   result?: ResultPanelParams;
+  /**
+   * Who has paid for this match (M70). Absent before kickoff and in a game
+   * that does not track payments. Never passed to the player's page.
+   */
+  payments?: FixturePaymentsParams;
 }
 
 /**
@@ -448,6 +455,7 @@ export function renderOwnerFixturePage(params: OwnerFixtureParams): string {
     <nav class="fixture-index" aria-label="Fixture sections">
       <span class="fixture-index-label">Jump to</span>
       <a href="#squad">Squad</a>
+      ${params.payments === undefined ? "" : `<a href="#payments">Payments</a>`}
       <a href="#teams">Teams</a>
       <a href="#actions">Messages and history</a>
     </nav>
@@ -490,6 +498,8 @@ export function renderOwnerFixturePage(params: OwnerFixtureParams): string {
         params.gatedInvites && takingChanges(view),
       )}
     </section>
+
+    ${params.payments === undefined ? "" : renderFixturePayments(gameId, fixtureId, params.payments)}
 
     ${params.inviteProgress === undefined ? "" : `<section id="invite-progress" class="fixture-section">${renderInviteProgress(params.inviteProgress)}</section>`}
 
@@ -557,6 +567,8 @@ export function renderOwnerFixturePage(params: OwnerFixtureParams): string {
       // No selector any block above declares — M34's classes are all
       // `invite-` prefixed for exactly that reason.
       INVITE_ORDER_CSS,
+      // Every selector is `pay-` prefixed and this page's alone (M70).
+      PAYMENTS_CSS,
       // Genuinely last: it overrides FORM_CSS's `main` from inside a media
       // query, which carries no specificity of its own, so order is the whole
       // mechanism. See that block's comment.
