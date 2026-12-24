@@ -37,6 +37,7 @@ const page = (signals: SquadSignals) =>
     prefersEvenNumbers: true,
     inviteToken: "invite-token",
     archivedOn: null,
+    tracksPayments: false,
     squad: [member(signals)],
     upcoming: [],
     lastResult: null,

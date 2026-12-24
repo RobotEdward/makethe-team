@@ -29,6 +29,7 @@ const BASE = {
   prefersEvenNumbers: true,
   inviteToken: "invite-token",
   archivedOn: null,
+  tracksPayments: false,
   squad: [] as Array<{
     playerId: string;
     name: string;
@@ -447,5 +448,15 @@ describe("the unconfirmed badge (M39, BR-52)", () => {
     const freyaRow = html.slice(html.indexOf("Freya Quinn"));
     expect(samRow).toContain('<span class="member-unconfirmed">Unconfirmed</span>');
     expect(freyaRow).not.toContain('<span class="member-unconfirmed">Unconfirmed</span>');
+  });
+});
+
+describe("the payments section (M70)", () => {
+  it.each([
+    [false, "Start tracking who has paid"],
+    [true, "See everyone's balance"],
+  ])("has its own heading, and with tracksPayments %s offers %j", (tracksPayments, words) => {
+    const html = render({ tracksPayments });
+    expect(html).toContain(`<h2>Payments</h2>\n    <p><a href="/g/${BASE.gameId}/payments">${words}</a></p>`);
   });
 });

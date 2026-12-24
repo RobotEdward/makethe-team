@@ -286,7 +286,8 @@ Editing never moves a fixture people have already been emailed about.
 ### 3.2 A game, as organiser — `GET /g/:id`
 Game (h1); problem and broadcast receipt; venue; odd-maximum nudge; archived banner; `Edit this
 game`; `See this as a player`; last result; `Coming up` (compact date, status, count);
-`Past fixtures`; `Payments`; **`Squad (N)`** — each row the name, `organiser (you)`, `(guest)`, the two
+`Past fixtures`; **`Payments`** — one link, `See everyone's balance`, or `Start tracking who has paid`
+before setup; **`Squad (N)`** — each row the name, `organiser (you)`, `(guest)`, the two
 amber reachability markers (messages failing, not seen for 14 days), `Auto-declining` and
 `Unconfirmed` pills, and a `Manage` disclosure (view, change role, remove); `Standings`; the
 `Invite people` card (link, `Copy`, `Show the QR code`, `Replace this link`); `Message

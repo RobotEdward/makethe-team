@@ -64,6 +64,8 @@ export interface GameOverviewParams {
    * and the absence of the edit link and invite panel.
    */
   archivedOn: string | null;
+  /** Whether payments are set up (M70), which decides what the link offers. */
+  tracksPayments: boolean;
   squad: ReadonlyArray<{
     playerId: string;
     name: string;
@@ -234,7 +236,9 @@ export function renderGameOverviewPage(params: GameOverviewParams): string {
     <ul class="fixtures">${fixtureItems || "<li>No fixtures scheduled.</li>"}</ul>
 
     <p><a href="${escapeHtml(gamePastFixturesPath(gameId))}">Past fixtures</a></p>
-    <p><a href="${escapeHtml(paymentsPath(gameId))}">Payments</a></p>
+
+    <h2>Payments</h2>
+    <p><a href="${escapeHtml(paymentsPath(gameId))}">${params.tracksPayments ? "See everyone's balance" : "Start tracking who has paid"}</a></p>
 
     <h2>Squad (${squad.length})</h2>
     <ul class="squad">${squadItems || "<li>Nobody has joined yet.</li>"}</ul>
