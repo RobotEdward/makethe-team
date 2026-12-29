@@ -1,12 +1,13 @@
 import { fixturePath } from "../auth/paths.js";
 import { cancelledMessage } from "../domain/whatsapp-message.js";
-import { escapeHtml, layout } from "./layout.js";
+import { escapeHtml, layout, type PageNav } from "./layout.js";
 import { COPY_BUTTON_JS } from "./scripts.js";
 import { CANCEL_STYLES_CSS, WHATSAPP_CSS } from "./styles.js";
 import { renderWhatsAppCard } from "./whatsapp.js";
 
 /**
- * The pages behind `/cancel/:token` (BR-14, J5).
+ * The pages behind `/cancel/:token` (BR-14, J5) and
+ * `/g/:id/f/:fixtureId/cancel` (M71).
  *
  * Every one of them is built from `layout()` and the token-based styles
  * already defined there — no second visual language, no page-local
@@ -51,8 +52,10 @@ export interface CancelPreview {
 }
 
 export interface CancelConfirmPageOptions extends CancelPreview {
-  /** Echoed into the form action so the POST carries the same token. */
-  token: string;
+  /** Where the form posts: the token link's own path, or the signed-in route's. */
+  action: string;
+  /** The signed-in header; absent on the token link, which has no session. */
+  nav?: PageNav;
   /** Preserved across a rejected submission so the owner does not retype it. */
   reason?: string;
   /** Shown above the form when a submission was refused (today: only an over-long reason). */
@@ -123,7 +126,7 @@ function callItOffLabel(reachable: number): string {
  * separate, explicit `POST`.
  */
 export function renderCancelConfirmPage(options: CancelConfirmPageOptions): string {
-  const { token, reason, error, gameId, fixtureId } = options;
+  const { action, reason, error, gameId, fixtureId } = options;
   const reachable = options.recipientCount - options.unreachableCount;
 
   const body = `
@@ -146,8 +149,8 @@ export function renderCancelConfirmPage(options: CancelConfirmPageOptions): stri
          the decision point is not a disclosure. -->
     <p class="read-only">This can't be undone. Once it's cancelled, everyone who was in or on the waitlist gets an email, and nobody can respond to this fixture again.</p>
     </div>
-    <form class="cancel-form" method="post" action="/cancel/${escapeHtml(token)}">
-      <label for="reason">Why is it off? (optional — this goes in the email)</label>
+    <form class="cancel-form" method="post" action="${escapeHtml(action)}">
+      <label for="reason">Why is it off? (optional — this goes in the email and on the fixture's page)</label>
       <textarea id="reason" name="reason" rows="4" maxlength="${MAX_REASON_LENGTH}" placeholder="Pitch flooded">${escapeHtml(reason ?? "")}</textarea>
       <p class="hint">Up to ${MAX_REASON_LENGTH} characters. Leave it blank if you'd rather not say.</p>
       <button class="button danger" type="submit">${callItOffLabel(reachable)}</button>
@@ -155,7 +158,7 @@ export function renderCancelConfirmPage(options: CancelConfirmPageOptions): stri
     <a class="button keep-link" href="${escapeHtml(fixturePath(gameId, fixtureId))}">Keep the game on</a>
   `;
 
-  return layout({ title: `Call off ${options.gameName} on ${options.kicksOffAtLocal} — Make The Team`, body });
+  return layout({ nav: options.nav, title: `Call off ${options.gameName} on ${options.kicksOffAtLocal} — Make The Team`, body });
 }
 
 export interface CancelledPageOptions {
@@ -168,6 +171,10 @@ export interface CancelledPageOptions {
   emailed: number;
   /** Recipients with no usable address, plus any the send could not deliver to. */
   notEmailed: number;
+  /** The signed-in header; absent on the token link, which has no session. */
+  nav?: PageNav;
+  /** The way back to the fixture, for a signed-in organiser. */
+  backPath?: string;
 }
 
 /**
@@ -200,8 +207,10 @@ export function renderCancelledPage(options: CancelledPageOptions): string {
         },
       ],
     })}
+    ${options.backPath === undefined ? "" : `<p class="back-link"><a href="${escapeHtml(options.backPath)}">Back to the fixture</a></p>`}
   `;
   return layout({
+    nav: options.nav,
     title: `${options.gameName} cancelled — Make The Team`,
     body,
     centred: true,

@@ -790,6 +790,7 @@ describe("fixture page", () => {
         teamsEmailEnabled: true,
         gatedInvites: false,
         cancellationReason: null,
+        canCallOff: true,
       };
       const ownerHtml = renderOwnerFixturePage(ownerParams);
       expect(ownerHtml).toContain(`<ul class="squad">`);
@@ -1207,6 +1208,7 @@ describe("the capacity bar", () => {
       teamsEmailEnabled: true,
       gatedInvites: false,
       cancellationReason: null,
+      canCallOff: true,
     });
     expect(ownerHtml).toContain(`<div class="capacity">`);
     expect(ownerHtml).toContain(".capacity .track");

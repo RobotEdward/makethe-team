@@ -613,7 +613,7 @@ function preview(overrides: Partial<CancelConfirmPageOptions>): CancelConfirmPag
     inCount: 10,
     recipientCount: 12,
     unreachableCount: 0,
-    token: "a-token",
+    action: "/cancel/a-token",
     gameId: "game-1",
     fixtureId: "fixture-1",
     ...overrides,
@@ -661,7 +661,7 @@ describe("renderCancelConfirmPage copy", () => {
 describe("the cancel page's warning", () => {
   it("states the consequence before the control that causes it", () => {
     const html = renderCancelConfirmPage({
-      token: "t",
+      action: "/cancel/t",
       kicksOffAtLocal: "Thursday 5 March at 19:00",
       gameName: "Thursday 7-a-side",
       venueName: "Peckham Rye Astro",

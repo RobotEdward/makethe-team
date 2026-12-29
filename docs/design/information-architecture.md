@@ -75,7 +75,8 @@ email ─► /r/:token        answer a fixture
 │     ├─ …/teams          team picker page (delegate, or organiser)
 │     ├─ …/guest/add      add a guest
 │     ├─ …/message        message the squad for this fixture
-│     └─ …/timeline       what has happened
+│     ├─ …/timeline       what has happened
+│     └─ …/cancel         call this fixture off
 └─ /app/admin             allow list · sign-in doctor · delivery · usage · notifications
 ```
 
@@ -160,11 +161,18 @@ buttons when signed in, a sign-in link otherwise.
 
 ![Leaving a game](../guide/images/leave.png)
 
-### 1.7 Call a fixture off — `GET/POST /cancel/:token`
-Reached only from the organiser's short-of-players email. `<date> won't be played`, the
+### 1.7 Call a fixture off — `GET/POST /cancel/:token`, `GET/POST /g/:id/f/:fixtureId/cancel`
+Reached from the organiser's short-of-players email (the token link, no sign-in) or from `Call
+this game off` on their fixture page (§3.5). One page and one act behind both. `<date> won't be played`, the
 headcount and how many will be emailed, "Every other week carries on as normal.", "This can't
 be undone…", an optional reason ("Pitch flooded"), `Call it off and email N people` (danger)
-and `Keep the game on`. The done state carries the `Post to WhatsApp` card.
+and `Keep the game on`. The done state carries the `Post to WhatsApp` card. Neither way in works
+after kickoff.
+
+**What a cancelled fixture looks like (M71).** Its page — the organiser's, the player's and
+`/r/:token` — opens with a full-width red banner, `This game is cancelled`, and the reason if one
+was given; the banner replaces the status badge. `Coming up` lists show the red `Cancelled` badge.
+On `Your games` the card stays, with the banner and no buttons, until the kickoff passes.
 
 ### 1.8 Utility and error pages
 - `/privacy` — content page. `/offline` — `No connection`, from the service worker; shows
@@ -311,8 +319,8 @@ confirmation ("<game> is full (10 of 10). Add Nadia anyway?"); **result panel** 
 match (played only, §2.6);
 **`Squad`** — In/Out segments per member (`Promote` for the waitlisted, `Invite now` for the
 not-yet-asked), guests with `Remove`, "marked in by …" lines; `Payments` (from kickoff, tracked games only, §3.11); `Invite progress` (gated games);
-**`Teams`**; `Who picks the teams?`; `Add a guest`; `Post to WhatsApp`; `Message players` and
-`What has happened`; "Back to the game"; freshness.
+**`Teams`**; `Who picks the teams?`; `Add a guest`; `Post to WhatsApp`; `Message players`,
+`What has happened` and `Call this game off` (before kickoff only, to §1.7); "Back to the game"; freshness.
 
 - **Correction window (M64).** After full time and until the result locks, the squad controls,
   guests and team picker stay live: "This game has been played. You can still correct who

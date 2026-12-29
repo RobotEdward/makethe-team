@@ -230,7 +230,8 @@ describe("destructive controls", () => {
 
 describe("coming up", () => {
   const fixture = (lifecycle: Lifecycle) => ({ id: "f-1", kicksOffAt: KICKOFF, lifecycle, inCount: 6 });
-  const detailOf = (html: string) => html.match(/<span class="detail">([^<]*)<\/span>/)?.[1];
+  const detailOf = (html: string) =>
+    html.match(/<span class="(?:detail|status-badge status-cancelled)">([^<]*)<\/span>/)?.[1];
 
   /**
    * The words each stored lifecycle must reach the page as, written out here
@@ -247,7 +248,16 @@ describe("coming up", () => {
 
   it.each(LIFECYCLES)("says in words what a %s fixture's state is", (lifecycle) => {
     const detail = detailOf(render({ upcoming: [fixture(lifecycle)] }));
-    expect(detail).toBe(`${WORDS[lifecycle]} — 6 in`);
+    // A cancelled fixture's headcount is dropped (M71): nobody is in it now.
+    expect(detail).toBe(lifecycle === "cancelled" ? "Cancelled" : `${WORDS[lifecycle]} — 6 in`);
+  });
+
+  it("gives only a cancelled fixture the red badge, with the rule that colours it", () => {
+    for (const lifecycle of LIFECYCLES) {
+      const html = render({ upcoming: [fixture(lifecycle)] });
+      expect(html.includes('<span class="status-badge status-cancelled">')).toBe(lifecycle === "cancelled");
+    }
+    expect(render()).toContain(".status-badge.status-cancelled {");
   });
 
   it("never prints the stored lifecycle value at whoever is reading", () => {

@@ -1583,7 +1583,7 @@ gamesRoutes.post("/g/:id/squad/:playerId/role", requirePlayer, async (c) => {
  * owner, no such fixture, a fixture of a different game — and the caller
  * answers 404 for all of them (TR-18).
  */
-async function loadFixtureTarget(c: Context<AppEnv>, gameId: string, fixtureId: string) {
+export async function loadFixtureTarget(c: Context<AppEnv>, gameId: string, fixtureId: string) {
   const db = getDb(c.env.DB);
   const game = await findGameForOwner(db, gameId, c.get("player")!.id);
   if (game === null) return null;
@@ -1812,6 +1812,9 @@ async function ownerFixtureParams(
         }
       : undefined,
     cancellationReason: fixture.cancellationReason,
+    // The view rules out a cancelled or played fixture; this is the kickoff
+    // half, which the POST enforces too.
+    canCallOff: fixture.kicksOffAt > now,
     result,
     payments: await fixturePaymentsParams(db, game, fixture, squad, now),
     // M34. Only a gated Game, and only while the fixture is still taking
@@ -2082,6 +2085,7 @@ export async function renderPlayerFixture(
       venueAddress: game.venueAddress,
       kicksOffAtLocal: formatLocalDateTime(fixture.kicksOffAt, game.timezone),
       lifecycle: fixture.lifecycle,
+      cancellationReason: fixture.cancellationReason,
       teams: publishedTeamsFor(
         fixture,
         game,

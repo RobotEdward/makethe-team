@@ -82,6 +82,7 @@ const ROUTE_TO_ID = new Map<string, string>([
   ["/g/:id/invite/rotate", "rotate-invite"],
   ["/g/:id/f/:fixtureId/guest/add", "add-guest"],
   ["/g/:id/f/:fixtureId/timeline", "fixture-timeline"],
+  ["/g/:id/f/:fixtureId/cancel", "call-off"],
   ["/g/:id/squad/:playerId/remove", "remove-member"],
   ["/g/:id/squad/:playerId", "squad-member"],
   ["/j/:token", "join"],

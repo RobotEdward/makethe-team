@@ -360,11 +360,26 @@ describe("GET /app", () => {
     expect(body).not.toContain("Grace Hopper");
   });
 
-  it("leaves out fixtures that are already played or cancelled", async () => {
+  it("shows a cancelled fixture as cancelled, with nothing to answer, until its kickoff", async () => {
+    const { cookie } = await signIn();
+    const playerId = await viewerId();
+    const { fixtureId } = await seedFixtureFor(playerId, { gameName: "Off Game", lifecycle: "cancelled" });
+
+    const body = await (await get(cookie)).text();
+    const fixtureList = body.match(/<ul class="fixture-list">[\s\S]*?<\/ul>/)?.[0] ?? "";
+
+    expect(fixtureList).toContain("Off Game");
+    expect(fixtureList).toContain("This game is cancelled");
+    // The reason lives on the fixture page, so the card has to lead there.
+    expect(fixtureList).toContain(`/f/${fixtureId}"`);
+    expect(fixtureList).not.toContain("<form");
+  });
+
+  it("leaves out played fixtures, and cancelled ones once kickoff has passed", async () => {
     const { cookie } = await signIn();
     const playerId = await viewerId();
     await seedFixtureFor(playerId, { gameName: "Played Game", lifecycle: "played" });
-    await seedFixtureFor(playerId, { gameName: "Cancelled Game", lifecycle: "cancelled" });
+    await seedFixtureFor(playerId, { gameName: "Cancelled Game", lifecycle: "cancelled", kicksOffAt: kickoffIn(-2) });
     await seedFixtureFor(playerId, { gameName: "Live Game" });
 
     const body = await (await get(cookie)).text();

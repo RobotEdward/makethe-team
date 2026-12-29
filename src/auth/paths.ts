@@ -249,6 +249,14 @@ export function fixtureTimelinePath(gameId: string, fixtureId: string): string {
   return `/g/${gameId}/f/${fixtureId}/timeline`;
 }
 
+/**
+ * Calling one fixture off from the organiser's own page (M71). The signed
+ * `/cancel/:token` link does the same thing for an organiser with no session.
+ */
+export function cancelFixturePath(gameId: string, fixtureId: string): string {
+  return `/g/${gameId}/f/${fixtureId}/cancel`;
+}
+
 /** The owner's "open it now" button on a scheduled fixture (M46, BR-11). */
 export function openFixturePath(gameId: string, fixtureId: string): string {
   return `/g/${gameId}/f/${fixtureId}/open`;

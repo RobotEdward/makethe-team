@@ -104,6 +104,9 @@ describe("GET /g/:id/f/:fixtureId dispatches by role (M25)", () => {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).not.toContain("<h2>Result</h2>");
+    // M71: the player is told, with the reason, at the top of the page.
+    expect(html).toContain("This game is cancelled");
+    expect(html).toContain('<p class="cancelled-reason">Pitch waterlogged</p>');
   });
 
   it("shows the awaiting-side sentence for an upcoming fixture with published teams (M25 review fix, I2)", async () => {

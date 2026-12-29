@@ -109,6 +109,8 @@ export interface FixturePageOptions {
   teams: PublishedTeams | null;
   /** Set when there is nothing this viewer can do here: render read-only, no buttons. */
   readOnlyReason?: ReadOnlyReason;
+  /** `fixtures.cancellation_reason`, shown in the banner on a cancelled fixture (M71). */
+  cancellationReason?: string | null;
   /**
    * The signed-in header when a session is on the request, `undefined` when
    * none is (M63). Required rather than optional so a caller cannot forget to
@@ -164,6 +166,33 @@ const STATUS_LABEL: Record<FixtureView["status"], string> = {
   cancelled: "Cancelled",
   played: "Played",
 };
+
+/**
+ * The notice at the top of every page about a fixture that has been called
+ * off (M71), with the organiser's reason when they gave one. It replaces the
+ * status badge there: the pill alone was easy to scroll past, and somebody
+ * who misses it turns up to an empty pitch.
+ *
+ * A reason of nothing but whitespace is treated as none, as the email does.
+ */
+export function renderCancelledBanner(reason: string | null): string {
+  const given = reason?.trim() ?? "";
+  return `<div class="cancelled-banner">
+      <p class="cancelled-title">This game is cancelled</p>
+      ${given === "" ? "" : `<p class="cancelled-reason">${escapeHtml(given)}</p>`}
+    </div>`;
+}
+
+/**
+ * A fixture's state in a list of fixtures: the red badge when it is off, so
+ * it stands out from the rows that are still on, and plain words otherwise.
+ */
+export function renderListStatus(lifecycle: Lifecycle, suffix = ""): string {
+  const words = fixtureStatusWords(lifecycle);
+  return lifecycle === "cancelled"
+    ? `<span class="status-badge status-cancelled">${escapeHtml(words)}</span>`
+    : `<span class="detail">${escapeHtml(words + suffix)}</span>`;
+}
 
 /**
  * What a stored lifecycle is called when it is not one this build knows.
@@ -297,8 +326,8 @@ export function viewerHeadlineOpen(
  * nothing this player's own (non-)response adds. Every other status is put in
  * the past tense so it reads correctly next to that notice.
  */
-function viewerHeadlineClosed(
-  viewer: FixturePageOptions["viewer"],
+export function viewerHeadlineClosed(
+  viewer: Pick<FixturePageOptions["viewer"], "status">,
   reason: "played" | "cancelled",
 ): string {
   const cancelledSuffix = reason === "cancelled" ? " before it was cancelled" : "";
@@ -832,6 +861,7 @@ export function renderFixturePage(options: FixturePageOptions): string {
 
   const body = `
     <h1>${escapeHtml(gameName)}</h1>
+    ${view.status === "cancelled" ? renderCancelledBanner(options.cancellationReason ?? null) : ""}
     <p class="venue">${escapeHtml(venueName)}</p>
     <p class="kickoff">${escapeHtml(kicksOffAtLocal)}</p>
     <section class="answer answer-${answerStateOf(viewer.status, readOnlyReason !== undefined)}">
@@ -846,7 +876,7 @@ export function renderFixturePage(options: FixturePageOptions): string {
       ${readOnlyReason ? renderReadOnlyNotice(readOnlyReason) : renderButtons(options) + renderFullWarning(view, viewer, options.waitlistCount)}`
       }
     </section>
-    ${renderStatusLine(view, options.waitlistCount)}
+    ${view.status === "cancelled" ? "" : renderStatusLine(view, options.waitlistCount)}
     ${renderNudge(view)}
     ${renderOverCapacity(view)}
     ${

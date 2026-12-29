@@ -1,4 +1,5 @@
 import {
+  cancelFixturePath,
   fixtureAsPlayerPath,
   fixtureMessagePath,
   pickerModePath,
@@ -16,7 +17,7 @@ import { sideCounts, type TeamId } from "../domain/teams.js";
 import { cancelledMessage, openMessageParts, teamsMessage } from "../domain/whatsapp-message.js";
 import { SITE_ORIGIN } from "../notify/delivery.js";
 import { escapeHtml, layout, type PageNav } from "./layout.js";
-import { renderStatusLine } from "./fixture.js";
+import { renderCancelledBanner, renderStatusLine } from "./fixture.js";
 import { renderConfirm, renderCorrectionNote, renderGuestLink, renderSquadList } from "./squad-controls.js";
 import { renderTeamPicker, renderTeamsReadOnly } from "./team-picker.js";
 import { renderFreshness } from "./freshness.js";
@@ -140,6 +141,8 @@ export interface OwnerFixtureParams {
    * off; `null` is the honest "there wasn't one".
    */
   cancellationReason: string | null;
+  /** Kickoff is still ahead, so an upcoming fixture may be called off (M71). */
+  canCallOff: boolean;
   /**
    * The result panel (M25 Task 6), shared verbatim with the player's own
    * fixture page (`src/views/player-fixture.ts`) — never forked or given an
@@ -417,6 +420,19 @@ function renderOpenNow(gameId: string, fixtureId: string, view: FixtureView, gat
     </section>`;
 }
 
+/**
+ * The way in to calling this fixture off (M71): a link to the confirmation
+ * page, never a form, so one mis-tap here cannot end a game.
+ *
+ * Tinted rather than the filled `.button.danger`, which is kept for the press
+ * that commits and must not share a page with an accent-filled button; this
+ * page has several.
+ */
+function renderCallOff({ gameId, fixtureId, view, canCallOff }: OwnerFixtureParams): string {
+  if (!canCallOff || view.status === "cancelled" || view.status === "played") return "";
+  return `<a class="button call-off" href="${escapeHtml(cancelFixturePath(gameId, fixtureId))}">Call this game off</a>`;
+}
+
 export function renderOwnerFixturePage(params: OwnerFixtureParams): string {
   const { gameId, fixtureId, gameName, kicksOffAtLocal, venueName, inCount, maxPlayers, view, squad } = params;
 
@@ -452,6 +468,7 @@ export function renderOwnerFixturePage(params: OwnerFixtureParams): string {
 
   const body = `
     <h1>${escapeHtml(gameName)}</h1>
+    ${view.status === "cancelled" ? renderCancelledBanner(params.cancellationReason) : ""}
     <nav class="fixture-index" aria-label="Fixture sections">
       <span class="fixture-index-label">Jump to</span>
       <a href="#squad">Squad</a>
@@ -465,7 +482,7 @@ export function renderOwnerFixturePage(params: OwnerFixtureParams): string {
     <p class="venue">${escapeHtml(venueName)}</p>
     <!-- M61: the same fixture, read as the squad reads it. -->
     <p><a href="${escapeHtml(fixtureAsPlayerPath(gameId, fixtureId))}">See this as a player</a></p>
-    ${renderStatusLine(view, waitlistCount)}
+    ${view.status === "cancelled" ? "" : renderStatusLine(view, waitlistCount)}
     ${renderOpenNow(gameId, fixtureId, view, params.gatedInvites)}
     ${renderOverCapacity(view, inCount, maxPlayers)}
     ${
@@ -516,6 +533,7 @@ export function renderOwnerFixturePage(params: OwnerFixtureParams): string {
     <div id="actions" class="actions">
       <a class="button" href="${escapeHtml(fixtureMessagePath(gameId, fixtureId))}">Message players</a>
       <a class="button" href="${escapeHtml(fixtureTimelinePath(gameId, fixtureId))}">What has happened</a>
+      ${renderCallOff(params)}
     </div>
 
     <p class="back-link"><a href="${escapeHtml(gamePath(gameId))}">Back to the game</a></p>

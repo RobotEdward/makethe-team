@@ -1015,6 +1015,14 @@ describe("no password field anywhere (TR-16)", () => {
         new Request(`${ORIGIN}/g/${gameId}/payments/player/${player!.id}`, { headers: { cookie } }),
       );
 
+      // The signed-in way to the same confirmation (M71), before the POST
+      // below cancels the fixture: afterwards this route redirects.
+      await capture(
+        "call off confirm",
+        /won't be played/,
+        new Request(`${ORIGIN}/g/${gameId}/f/${fixtureId}/cancel`, { headers: { cookie } }),
+      );
+
       const cancelToken = await signCancelToken(
         {
           ownerPlayerId: player!.id,
@@ -1274,6 +1282,7 @@ describe("no password field anywhere (TR-16)", () => {
         "cancel confirm",
         "cancel done",
         "fixture timeline",
+        "call off confirm",
         "game form",
         "game overview",
         "invite order",
@@ -1494,6 +1503,7 @@ describe("no password field anywhere (TR-16)", () => {
       "owner fixture",
       "team picker",
       "fixture timeline",
+      "call off confirm",
       "message everyone",
       "message squad",
       "squad remove confirm",
@@ -1631,6 +1641,11 @@ function pinRoutesToPages(capturedPageNames: readonly string[]): void {
       "which the \"owner fixture\" capture already covers " +
       "(src/routes/games.ts, M46); its own coverage lives in " +
       "test/routes/invite-player.test.ts.",
+    "POST /g/:id/f/:fixtureId/cancel":
+      "renders through the same functions as POST /cancel/:token — " +
+      "renderCancelledPage, or renderCancelConfirmPage again on a 400 — both " +
+      "captured, or renderOwnerFixture on a 422; its own coverage lives in " +
+      "test/routes/call-off.test.ts.",
     "POST /g/:id/f/:fixtureId/open":
       "never returns HTML on any branch — a plain-text 403 (wrong origin), a " +
       "plain-text 404 (not the owner) or a 303 redirect back to the fixture page, " +
@@ -1918,6 +1933,7 @@ function pinRoutesToPages(capturedPageNames: readonly string[]): void {
     "GET /g/:id/f/:fixtureId": "owner fixture",
     "GET /g/:id/f/:fixtureId/teams": "team picker",
     "GET /g/:id/f/:fixtureId/timeline": "fixture timeline",
+    "GET /g/:id/f/:fixtureId/cancel": "call off confirm",
     "GET /g/:id/message": "message everyone",
     "GET /g/:id/f/:fixtureId/message": "message squad",
     "GET /j/:token": "invite",

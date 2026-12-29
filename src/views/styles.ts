@@ -69,6 +69,17 @@ export const FIXTURE_STYLES_CSS = `
      enumerates every badge and the family it may draw on. */
   .status-badge.status-short { border: none; background: var(--warn-bg); color: var(--warn); }
   .status-badge.status-cancelled { border: none; background: var(--danger-bg); color: var(--danger); }
+  /* Called off (M71). First thing under the page heading, full width, because
+     the badge alone was easy to miss. The reason is free text an organiser
+     typed: keep their line breaks, and break a long URL rather than let it
+     widen the page. */
+  .cancelled-banner {
+    margin: var(--s-3) 0; padding: var(--s-3); border-radius: var(--r-card);
+    background: var(--danger-bg); color: var(--danger); text-align: left;
+  }
+  .cancelled-title { font-weight: 700; font-size: var(--t-lead); line-height: 1.3; color: var(--danger); }
+  .cancelled-reason { margin-top: var(--s-1); color: var(--fg); white-space: pre-line; overflow-wrap: anywhere; }
+  .button.call-off { background: var(--danger-bg); color: var(--danger); }
   .status-badge.status-open { border: none; background: var(--field); color: var(--fg); }
   .status-badge.status-played, .status-badge.status-scheduled { border: none; background: var(--field); color: var(--mut); }
   /* The headcount as a proportion rather than a countdown (M12 §3.1): a bar
@@ -991,6 +1002,9 @@ export const INVITE_CSS = `
      without the demotion all three read as one undifferentiated run of text
      and there is nothing to scan down the column for. */
   .fixtures .detail { color: var(--mut); font-size: var(--t-support); }
+  /* The badge's own top margin is for standing under a heading; in a centred
+     row it pushes the pill off the line its date sits on. */
+  ul.fixtures > li > .status-badge { margin-top: 0; }
 `;
 
 /**

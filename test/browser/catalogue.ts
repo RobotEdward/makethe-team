@@ -376,6 +376,15 @@ export const CATALOGUE: CataloguePage[] = [
     note: "An owner's one-tap link out of the fixture-needs-attention email.",
   },
   {
+    id: "call-off",
+    title: "Call a fixture off, signed in",
+    path: (w) => `/g/${w.gameId}/f/${w.fixtureId}/cancel`,
+    persona: "owner",
+    note:
+      "M71's confirmation, reached from the organiser's fixture page. A GET " +
+      "that writes nothing, so capturing it leaves the fixture on.",
+  },
+  {
     id: "link-not-found",
     title: "We can't find that page",
     path: () => "/j/00000000-0000-4000-8000-000000000000",

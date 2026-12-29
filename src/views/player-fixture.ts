@@ -1,7 +1,7 @@
 import type { SquadMember } from "../db/queries.js";
 import type { Lifecycle } from "../domain/lifecycle.js";
 import type { PublishedTeams } from "../domain/teams.js";
-import { fixtureStatusWords, renderPublishedTeamsSection, renderSquadSection } from "./fixture.js";
+import { fixtureStatusWords, renderCancelledBanner, renderPublishedTeamsSection, renderSquadSection } from "./fixture.js";
 import { renderFreshness } from "./freshness.js";
 import { renderMuteControls, type MuteControlsOptions } from "./mute-controls.js";
 import { renderPreviewBanner, type PreviewParams } from "./preview-banner.js";
@@ -62,6 +62,8 @@ export interface PlayerFixtureParams {
    * lifecycle value the schema's missing CHECK constraint let through.
    */
   lifecycle: Lifecycle;
+  /** `fixtures.cancellation_reason`; required so a caller cannot forget it. */
+  cancellationReason: string | null;
   /**
    * From `publishedTeamsFor` — `null` until the organiser publishes. Rendered
    * in the `past` tense only once the fixture has been played (see `lifecycle`
@@ -205,10 +207,11 @@ export function renderPlayerFixturePage(params: PlayerFixtureParams): string {
     <h1>${escapeHtml(gameName)}</h1>
     ${renderPreviewBanner(params.preview)}
     ${problem}
+    ${lifecycle === "cancelled" ? renderCancelledBanner(params.cancellationReason) : ""}
     <p>${escapeHtml(venueName)}</p>
     ${addressLine}
     <p class="kickoff">${escapeHtml(kicksOffAtLocal)}</p>
-    <p class="status-badge status-${escapeHtml(lifecycle)}">${escapeHtml(fixtureStatusWords(lifecycle))}</p>
+    ${lifecycle === "cancelled" ? "" : `<p class="status-badge status-${escapeHtml(lifecycle)}">${escapeHtml(fixtureStatusWords(lifecycle))}</p>`}
 
     ${renderNotYetInvited(params)}
 

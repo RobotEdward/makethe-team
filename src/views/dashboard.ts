@@ -16,10 +16,12 @@ import type { ResponseIntent } from "../capacity/types.js";
 import {
   answerStateOf,
   changeGuardFor,
+  renderCancelledBanner,
   renderChangeGuard,
   renderFullWarning,
   renderResponseButtons,
   renderStatusLine,
+  viewerHeadlineClosed,
   viewerHeadlineOpen,
   yourSideLine,
 } from "./fixture.js";
@@ -268,7 +270,27 @@ function fixtureHref(row: DashboardRow): string {
   return row.owner ? fixturePath(row.gameId, row.fixtureId) : gamePath(row.gameId);
 }
 
+/**
+ * A fixture that was called off before its kickoff (M71). No controls: there
+ * is nothing left to answer. The date links to the fixture page for a member
+ * too, because a cancelled fixture is not on `/g/:id` and the organiser's
+ * reason is on its own page.
+ */
+function renderCancelledRow(row: DashboardRow): string {
+  const headline = viewerHeadlineClosed({ status: row.myStatus }, "cancelled");
+  return `
+    <li class="fixture-card">
+      <h2><a href="${escapeHtml(gamePath(row.gameId))}">${escapeHtml(row.gameName)}</a></h2>
+      ${renderCancelledBanner(null)}
+      <p class="kickoff"><a href="${escapeHtml(fixturePath(row.gameId, row.fixtureId))}">${escapeHtml(row.kicksOffAtLocal)}</a></p>
+      <p class="venue">${escapeHtml(row.venueName)}</p>
+      ${headline === "" ? "" : `<p>${escapeHtml(headline)}</p>`}
+    </li>`;
+}
+
 function renderRow(row: DashboardRow, changeGuard: DashboardPageOptions["changeGuard"]): string {
+  if (row.view.status === "cancelled") return renderCancelledRow(row);
+
   // Same sentences the fixture page uses for the same statuses — imported, not
   // restated, so a waitlisted player can never read as confirmed on one page
   // and not the other (BR-5).

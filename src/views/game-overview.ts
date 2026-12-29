@@ -18,7 +18,7 @@ import type { SquadSignals } from "../domain/presence.js";
 import type { Lifecycle } from "../domain/lifecycle.js";
 import { formatLocalCompactDateTime } from "../domain/time/zone.js";
 import { SITE_ORIGIN } from "../notify/delivery.js";
-import { fixtureStatusWords } from "./fixture.js";
+import { renderListStatus } from "./fixture.js";
 import { escapeHtml, layout, type PageNav } from "./layout.js";
 import { qrSvg } from "./qr.js";
 import type { LeagueRow, StandingsSort } from "../domain/league-table.js";
@@ -195,7 +195,7 @@ export function renderGameOverviewPage(params: GameOverviewParams): string {
   // were orphaned fragments. The long form stays where a date is the whole
   // sentence; see `formatLocalCompactDateTime`.
   //
-  // The state is `fixtureStatusWords`, never the stored
+  // The state is `renderListStatus`, never the stored
   // lifecycle value itself: this page is reachable by an organiser who is also
   // just a player, and "open" is an internal token, not something to tell them.
   // The words come from the same table the single-fixture page reads, so the
@@ -205,7 +205,7 @@ export function renderGameOverviewPage(params: GameOverviewParams): string {
       (fixture) =>
         `<li>
         <a href="${escapeHtml(fixturePath(gameId, fixture.id))}">${escapeHtml(formatLocalCompactDateTime(fixture.kicksOffAt, timezone))}</a>
-        <span class="detail">${escapeHtml(fixtureStatusWords(fixture.lifecycle))} — ${fixture.inCount} in</span>
+        ${renderListStatus(fixture.lifecycle, ` — ${fixture.inCount} in`)}
       </li>`,
     )
     .join("");

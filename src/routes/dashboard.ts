@@ -72,7 +72,7 @@ async function renderDashboard(c: Context<AppEnv>, problem?: string) {
   const db = getDb(c.env.DB);
 
   const [rows, squads, onboarding, played, record] = await Promise.all([
-    listDashboardFixtures(db, player.id),
+    listDashboardFixtures(db, player.id, now),
     listMemberGames(db, player.id),
     onboardingHintsFor(db, player, c.get("session")!.user.id, now),
     playedFixtureSections(db, player.id, now),

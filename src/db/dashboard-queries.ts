@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ne, notInArray, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ne, notInArray, or, type SQL } from "drizzle-orm";
 import { TERMINAL_LIFECYCLES, type Lifecycle } from "../domain/lifecycle.js";
 import type { ResponseStatus } from "../domain/response-status.js";
 import { publishedTeamsFor, type TeamId } from "../domain/teams.js";
@@ -228,14 +228,23 @@ function sideName(
 const NOT_FINISHED = notInArray(fixtures.lifecycle, [...TERMINAL_LIFECYCLES]);
 
 /**
- * Every fixture the viewer may still act on, soonest first (J7, BR-25).
+ * Every fixture the viewer may still act on, soonest first (J7, BR-25), plus
+ * any that was called off and has not reached its kickoff (M71) — a cancelled
+ * card that simply vanished told a player nothing. Those carry no controls,
+ * and `findActionableFixture` below still refuses a write to one.
  *
  * One statement, no matter how many games the viewer belongs to.
  */
-export async function listDashboardFixtures(db: Db, playerId: string): Promise<DashboardFixture[]> {
-  const rows = await selectEntitledFixtures(db, playerId, NOT_FINISHED).orderBy(
-    asc(fixtures.kicksOffAt),
-  );
+export async function listDashboardFixtures(
+  db: Db,
+  playerId: string,
+  now: Date,
+): Promise<DashboardFixture[]> {
+  const rows = await selectEntitledFixtures(
+    db,
+    playerId,
+    or(NOT_FINISHED, and(eq(fixtures.lifecycle, "cancelled"), gt(fixtures.kicksOffAt, now))),
+  ).orderBy(asc(fixtures.kicksOffAt));
   return rows.map(toDashboardFixture);
 }
 

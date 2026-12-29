@@ -65,6 +65,7 @@ const BASE: OwnerFixtureParams = {
   teamsEmailEnabled: true,
   gatedInvites: false,
   cancellationReason: null,
+  canCallOff: true,
 };
 
 function params(over: Partial<OwnerFixtureParams> = {}): OwnerFixtureParams {
@@ -445,5 +446,49 @@ describe("correcting a played fixture", () => {
     expect(html).not.toContain(">Add a guest</a>");
     expect(html).not.toContain('action="/g/g-1/f/f-1/teams"');
     expect(html).not.toContain("still correct");
+  });
+});
+
+describe("calling the fixture off (M71)", () => {
+  const viewFor = (lifecycle: "scheduled" | "open" | "cancelled" | "played") =>
+    fixtureView(
+      {
+        lifecycle,
+        kicksOffAt: KICKOFF,
+        inCount: 2,
+        minPlayers: 8,
+        maxPlayers: 10,
+        prefersEvenNumbers: false,
+        shortWarningOffsetHours: 12,
+      },
+      NOW,
+    );
+  const link = 'href="/g/g-1/f/f-1/cancel"';
+
+  it.each(["scheduled", "open"] as const)("offers it on a %s fixture before kickoff, and only then", (lifecycle) => {
+    expect(renderOwnerFixturePage(params({ view: viewFor(lifecycle) }))).toContain(link);
+    expect(renderOwnerFixturePage(params({ view: viewFor(lifecycle), canCallOff: false }))).not.toContain(link);
+  });
+
+  it.each(["cancelled", "played"] as const)("does not offer it on a %s fixture", (lifecycle) => {
+    expect(renderOwnerFixturePage(params({ view: viewFor(lifecycle) }))).not.toContain(link);
+  });
+
+  it("leads a cancelled fixture's page with the banner and the escaped reason", () => {
+    const html = renderOwnerFixturePage(
+      params({ view: viewFor("cancelled"), cancellationReason: "Pitch <flooded>" }),
+    );
+    const banner = html.indexOf('<div class="cancelled-banner">');
+    expect(banner).toBeGreaterThan(-1);
+    expect(banner).toBeLessThan(html.indexOf('class="fixture-index"'));
+    expect(html).toContain('<p class="cancelled-reason">Pitch &lt;flooded&gt;</p>');
+    expect(html).toContain(".cancelled-banner {");
+  });
+
+  it("shows no banner on a live fixture, and no empty reason for a blank one", () => {
+    expect(renderOwnerFixturePage(params())).not.toContain('class="cancelled-banner"');
+    const blank = renderOwnerFixturePage(params({ view: viewFor("cancelled"), cancellationReason: "  \n " }));
+    expect(blank).toContain('class="cancelled-banner"');
+    expect(blank).not.toContain('class="cancelled-reason"');
   });
 });

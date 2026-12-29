@@ -193,6 +193,7 @@ async function renderFixtureForViewer(params: {
     token,
     intent,
     readOnlyReason,
+    cancellationReason: fixture.cancellationReason,
     changeGuard,
     // The viewer's own row, not the visibility-filtered list above: their own
     // side is theirs to know whatever BR-33 does to everybody else's names

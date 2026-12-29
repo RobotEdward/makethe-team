@@ -200,6 +200,7 @@ const LOOKUPS: readonly { name: string; column: string; reach: () => string }[] 
         teamsEmailEnabled: true,
         gatedInvites: false,
         cancellationReason: null,
+        canCallOff: true,
       }),
   },
   {

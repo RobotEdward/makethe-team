@@ -9,9 +9,9 @@ import type { PublishedTeams } from "../domain/teams.js";
 import {
   answerStateOf,
   changeGuardFor,
-  fixtureStatusWords,
   renderChangeGuard,
   renderFullWarning,
+  renderListStatus,
   renderPublishedTeamsSection,
   renderResponseButtons,
   renderSquadSection,
@@ -200,7 +200,7 @@ export function renderPlayerGamePage(params: PlayerGameParams): string {
   //
   // The state in words, never the stored lifecycle: this row used to print
   // "open" or "scheduled" — a database value — at a player, which is the same
-  // defect the organiser's page had. `fixtureStatusWords` rather than a second
+  // defect the organiser's page had. `renderListStatus` rather than a second
   // table here, so the two pages cannot come to call one fixture two things.
   const upcomingItems = upcoming
     .map(
@@ -210,7 +210,7 @@ export function renderPlayerGamePage(params: PlayerGameParams): string {
         // the long form plus the state wrapped every row onto a second line.
         // `.detail` is the same class the organiser's rows already use, so the
         // two lists of the same fixtures now read the same way.
-        `<li>${escapeHtml(formatLocalCompactDateTime(fixture.kicksOffAt, timezone))} <span class="detail">${escapeHtml(fixtureStatusWords(fixture.lifecycle))}</span></li>`,
+        `<li>${escapeHtml(formatLocalCompactDateTime(fixture.kicksOffAt, timezone))} ${renderListStatus(fixture.lifecycle)}</li>`,
     )
     .join("");
 

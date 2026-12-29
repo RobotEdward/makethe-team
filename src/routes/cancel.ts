@@ -1,4 +1,7 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
+import { wrongOrigin } from "../auth/origin.js";
+import { cancelFixturePath, fixturePath } from "../auth/paths.js";
+import { pageNav, requirePlayer } from "../auth/session.js";
 import { getDb, type Db } from "../db/client.js";
 import { fixtures, games } from "../db/schema.js";
 import { eq } from "drizzle-orm";
@@ -9,6 +12,7 @@ import {
   type CancellationInfo,
   type CancellationRecipient,
 } from "../domain/cancel-fixture.js";
+import { isTerminalLifecycle } from "../domain/lifecycle.js";
 import { formatLocalDateTime } from "../domain/time/zone.js";
 import { verifyCancelToken } from "../domain/token.js";
 import type { AppEnv } from "../env.js";
@@ -23,17 +27,20 @@ import {
   renderCancelledPage,
   type CancelPreview,
 } from "../views/cancel.js";
+import type { PageNav } from "../views/layout.js";
 import { renderLinkProblemPage } from "../views/link-problem.js";
+import { renderNotFoundPage } from "../views/not-found.js";
+import { loadFixtureTarget, renderOwnerFixture } from "./games.js";
 
 export const cancel = new Hono<AppEnv>();
 
 /**
  * Owner cancellation by signed link (BR-14, J5) — a deliberate, recorded
  * amendment to TR-17, which otherwise requires a session for every owner
- * action. There is no session mechanism yet, and the owner-attention email
- * promises a one-tap way to call a game off; the token is scoped to one
- * owner, one fixture, one act, expires at kickoff, and is signed with its own
- * secret (`CANCEL_TOKEN_SECRET` — see `src/env.ts`).
+ * action. A signed-in organiser has their own route below (M71); this one
+ * stays because the owner-attention email promises a one-tap way to call a
+ * game off. The token is scoped to one owner, one fixture, one act, expires
+ * at kickoff, and is signed with its own secret (`CANCEL_TOKEN_SECRET` — see `src/env.ts`).
  *
  * The two verbs are split the way the product needs them, not the way the
  * token permits:
@@ -176,7 +183,7 @@ cancel.get("/cancel/:token", async (c) => {
 
   const info = await cancellationInfo(db, fixtureId);
   return c.html(
-    renderCancelConfirmPage({ ...previewOf(context, info), token, gameId: context.fixture.gameId, fixtureId: context.fixture.id }),
+    renderCancelConfirmPage({ ...previewOf(context, info), action: `/cancel/${token}`, gameId: context.fixture.gameId, fixtureId: context.fixture.id }),
     200,
   );
 });
@@ -191,21 +198,52 @@ cancel.post("/cancel/:token", async (c) => {
   }
 
   const { ownerPlayerId, fixtureId } = verification.payload;
+  return submitCancellation(c, {
+    fixtureId,
+    actorPlayerId: ownerPlayerId,
+    now,
+    action: `/cancel/${token}`,
+    refused: () => c.html(renderLinkProblemPage(), 200),
+    terminal: (context) => c.html(terminalStatePage(context) ?? renderLinkProblemPage(), 200),
+  });
+});
+
+/** Where the two ways in to a cancellation differ; everything else is shared. */
+interface CancelSubmission {
+  fixtureId: string;
+  actorPlayerId: string;
+  now: Date;
+  /** Where a re-rendered form posts back to. */
+  action: string;
+  /** The signed-in header, when there is a session. */
+  nav?: PageNav;
+  /** A link back to the fixture from the done page, when there is a session. */
+  backPath?: string;
+  /** No such fixture, or not this actor's to cancel. One answer for both. */
+  refused: () => Response | Promise<Response>;
+  /** Already cancelled, or already played. */
+  terminal: (context: CancelContext) => Response | Promise<Response>;
+}
+
+/**
+ * Take a submitted cancellation form and act on it, for an actor the caller
+ * has already authenticated. `cancelFixture` re-asks entitlement itself.
+ */
+async function submitCancellation(c: Context<AppEnv>, submission: CancelSubmission): Promise<Response> {
+  const { fixtureId, actorPlayerId, now, action, nav, backPath, refused, terminal } = submission;
   const db = getDb(c.env.DB);
 
   // `parseBody` reads the whole request body before the length check below
   // ever runs, so the check does not bound what gets buffered — a large body
   // is read in full and only then rejected. Left unbounded deliberately,
-  // not overlooked: this line is reachable only *after* `verifyCancelToken`
-  // has already accepted the token above, so a request has to carry a
-  // correctly-signed, unexpired cancel token for a real owner of a real
-  // fixture before its body is ever touched — there is no anonymous,
+  // not overlooked: both callers authenticate first, so a request has to carry
+  // a correctly-signed, unexpired cancel token or an owner's session
+  // before its body is ever touched — there is no anonymous,
   // pre-auth path to this buffering. What remains is bounded by the platform
-  // itself (Workers' own request-size ceiling) and by how the token is
-  // minted (rarely, for owners only, expiring at kickoff), not by app code.
+  // itself (Workers' own request-size ceiling), not by app code.
   // A `Content-Length` pre-check would add a second length rule to keep in
   // sync with `MAX_REASON_LENGTH` for a cost that is already this small and
-  // already gated behind a signature check.
+  // already gated behind authentication.
   //
   // The field must be *present*, and may be empty. A missing field is not an
   // owner who declined to give a reason — it is a request that did not come
@@ -216,18 +254,16 @@ cancel.post("/cancel/:token", async (c) => {
     return c.text('Bad Request: "reason" must be present (it may be empty)', 400);
   }
 
-  // Nothing has been read from the database yet, so this refusal costs one
-  // token verification and no queries.
   if (rawReason.length > MAX_REASON_LENGTH) {
-    const context = await loadCancelContext(db, fixtureId, ownerPlayerId);
-    if (!context) return c.html(renderLinkProblemPage(), 200);
-    const terminal = terminalStatePage(context);
-    if (terminal) return c.html(terminal, 200);
+    const context = await loadCancelContext(db, fixtureId, actorPlayerId);
+    if (!context) return refused();
+    if (isTerminalLifecycle(context.fixture.lifecycle)) return terminal(context);
     const info = await cancellationInfo(db, fixtureId);
     return c.html(
       renderCancelConfirmPage({
         ...previewOf(context, info),
-        token,
+        action,
+        nav,
         gameId: context.fixture.gameId,
         fixtureId: context.fixture.id,
         // Truncated on the way back into the box, so the page the owner gets
@@ -240,7 +276,7 @@ cancel.post("/cancel/:token", async (c) => {
     );
   }
 
-  const result = await cancelFixture(db, { fixtureId, actorPlayerId: ownerPlayerId, reason: rawReason, now });
+  const result = await cancelFixture(db, { fixtureId, actorPlayerId, reason: rawReason, now });
 
   if (!result.cancelled) {
     switch (result.reason) {
@@ -248,28 +284,28 @@ cancel.post("/cancel/:token", async (c) => {
       case "not-entitled":
         // Indistinguishable to the browser, on purpose — see
         // `loadCancelContext`. The reason is logged, not rendered.
-        console.error(`cancellation refused (${result.reason}): fixture ${fixtureId}, actor ${ownerPlayerId}`);
-        return c.html(renderLinkProblemPage(), 200);
+        console.error(`cancellation refused (${result.reason}): fixture ${fixtureId}, actor ${actorPlayerId}`);
+        return refused();
       case "already-cancelled":
       case "played": {
         // Both of these are reachable only by an actor `cancelFixture` has
         // already confirmed is an active owner, so naming the state is safe.
-        const context = await loadCancelContext(db, fixtureId, ownerPlayerId);
-        if (!context) return c.html(renderLinkProblemPage(), 200);
-        return c.html(terminalStatePage(context) ?? renderLinkProblemPage(), 200);
+        const context = await loadCancelContext(db, fixtureId, actorPlayerId);
+        if (!context) return refused();
+        return terminal(context);
       }
     }
   }
 
   // Cancelled. Everything from here is reporting, not deciding: the lifecycle
   // change and its audit row are already durable in D1.
-  const context = await loadCancelContext(db, fixtureId, ownerPlayerId);
+  const context = await loadCancelContext(db, fixtureId, actorPlayerId);
   if (!context) {
     // The fixture vanished between being cancelled and being re-read. Nothing
     // useful left to render, and nobody can be emailed without the Game's
     // name and timezone.
     console.error(`fixture disappeared between cancelling it and rendering the result: ${fixtureId}`);
-    return c.html(renderLinkProblemPage(), 200);
+    return refused();
   }
 
   const summary = await sendCancellation(c.env, context, result.recipients, rawReason, now);
@@ -281,9 +317,74 @@ cancel.post("/cancel/:token", async (c) => {
       reason: rawReason,
       emailed: summary.sent,
       notEmailed: result.recipients.length - summary.sent,
+      nav,
+      backPath,
     }),
     200,
   );
+}
+
+/**
+ * The signed-in way in (M71): the organiser's fixture page links here. The
+ * same confirmation, the same write and the same send as the emailed link.
+ * Not the organiser, no such fixture and another game's fixture are one 404
+ * (TR-18).
+ *
+ * A fixture that is already off, over, or kicked off has nothing to confirm,
+ * so the `GET` goes back to its page, which says which of those it is.
+ */
+cancel.get("/g/:id/f/:fixtureId/cancel", requirePlayer, async (c) => {
+  const now = new Date(Date.now());
+  const target = await loadFixtureTarget(c, c.req.param("id"), c.req.param("fixtureId"));
+  if (target === null) return c.html(renderNotFoundPage(), 404);
+  const { db, game, fixture } = target;
+  if (isTerminalLifecycle(fixture.lifecycle) || fixture.kicksOffAt <= now) {
+    return c.redirect(fixturePath(game.id, fixture.id), 303);
+  }
+
+  const info = await cancellationInfo(db, fixture.id);
+  return c.html(
+    renderCancelConfirmPage({
+      ...previewOf({ fixture, game }, info),
+      nav: pageNav(c, "games"),
+      action: cancelFixturePath(game.id, fixture.id),
+      gameId: game.id,
+      fixtureId: fixture.id,
+    }),
+  );
+});
+
+cancel.post("/g/:id/f/:fixtureId/cancel", requirePlayer, async (c) => {
+  if (wrongOrigin(c)) return c.text("Forbidden", 403);
+  const now = new Date(Date.now());
+  const target = await loadFixtureTarget(c, c.req.param("id"), c.req.param("fixtureId"));
+  if (target === null) return c.html(renderNotFoundPage(), 404);
+  const { game, fixture } = target;
+  const backPath = fixturePath(game.id, fixture.id);
+
+  // The emailed link enforces this by expiring at kickoff. A session does not
+  // expire then, so without this check a form left open could email the squad
+  // that a game already being played is off.
+  if (!isTerminalLifecycle(fixture.lifecycle) && fixture.kicksOffAt <= now) {
+    return renderOwnerFixture(
+      c,
+      target,
+      now,
+      { problem: "This game has already kicked off, so it can't be called off." },
+      422,
+    );
+  }
+
+  return submitCancellation(c, {
+    fixtureId: fixture.id,
+    actorPlayerId: c.get("player")!.id,
+    now,
+    action: cancelFixturePath(game.id, fixture.id),
+    nav: pageNav(c, "games"),
+    backPath,
+    refused: () => c.html(renderNotFoundPage(), 404),
+    terminal: () => c.redirect(backPath, 303),
+  });
 });
 
 /**

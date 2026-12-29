@@ -59,6 +59,7 @@ const BASE: PlayerFixtureParams = {
   venueAddress: null,
   kicksOffAtLocal: "Thursday 13 August, 19:00",
   lifecycle: "played",
+  cancellationReason: null,
   teams: null,
   squad: null,
   inCount: 0,

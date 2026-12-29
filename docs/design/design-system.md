@@ -40,7 +40,7 @@ swapping the same names; there is no manual theme switch.
 
 | `--side-a` / `--side-a-bg` / `--side-a-fg` | `#4a6a8f` / `#dde5ee` / `#2c4560` | `#7d9cc0` / `#26303b` / `#b8cbe0` | Team side A (slate): dot, tile ground, text. Never a status |
 | `--side-b` / `--side-b-bg` / `--side-b-fg` | `#8a4a78` / `#efdfe9` / `#5f2f52` | `#b77ca5` / `#3a2934` / `#e3bfd6` | Team side B (plum) |
-| `--danger-bg` | `#f6dcd5` | `#3d1f19` | Tint behind danger text — the cancelled badge |
+| `--danger-bg` | `#f6dcd5` | `#3d1f19` | Tint behind danger text — the cancelled badge and banner, `.button.call-off` |
 
 `THEME_COLOR` also feeds the `theme-color` meta tag and the web manifest. Contrast floors for
 the important pairs, in both themes, are enforced by `test/views/contrast.test.ts`.
@@ -111,6 +111,7 @@ Each lives in a named, exported style block in `src/views/styles.ts` (or `STYLES
 | — compact | `.button.compact` | `STYLES` | 44px, content width, support size 600 — only for a control inline with what it acts on (Copy beside the invite link, Remove on a row, Dismiss, device Test/Remove, the update toast). No other sizes |
 | — primary | `.button.primary` | `STYLES` | Accent fill. The one committing action in a task |
 | — danger | `.button.danger` | `STYLES` | Danger fill. Irreversible actions only |
+| — opens a danger page | `.button.call-off` | `FIXTURE_STYLES_CSS` | Danger text on the danger tint. A link to a confirmation page, on a page that also has accent buttons, where the danger fill may not go |
 | — back out | `.keep-link` | — | The "No, keep it" link on a confirmation page: a plain full-width `.button` in the same `.actions` stack as the danger button, so both are one width |
 | Actions | `.actions`, `.actions.pair` | `STYLES` | Buttons stack with an 8px gap, 24px below the prose above; `.pair` puts two side by side only when neither label wraps at 320px |
 | Prose | `.prose` | `STYLES` | One point per paragraph, 12px apart — confirmation pages and explanations |
@@ -118,6 +119,7 @@ Each lives in a named, exported style block in `src/views/styles.ts` (or `STYLES
 | Answer block | `.answer` (`-going`, `-waiting`, `-closed`), `.viewer-headline`, `.responses` | `FIXTURE_STYLES_CSS` | The raised card holding "You're in." and the two buttons — never tinted; the headline and chosen button carry the state |
 | Team sides | `.side-a` / `.side-b`, `.side-dot`, `.row-side`, `.team-column.side-*` | `STYLES`, `TEAM_PICKER_CSS` | A side is an 8px dot in `--side-*` and its name in `--side-*-fg`; the picker's side tiles sit on `--side-*-bg` |
 | Status badge | `.status-badge.status-{confirmed,short,cancelled,open,played,scheduled}` | `FIXTURE_STYLES_CSS` | Pill naming a fixture's state in words, always a tint: confirmed `--ok-bg`, short `--warn-bg`, cancelled `--danger-bg`, open / played / scheduled `--field` |
+| Cancelled banner | `.cancelled-banner`, `.cancelled-title`, `.cancelled-reason` | `FIXTURE_STYLES_CSS` | Full-width danger tint under the page heading of a fixture that is off, with the organiser's reason. Replaces the status badge there |
 | Capacity bar | `.capacity .track .fill .count` | `FIXTURE_STYLES_CSS` | 6px groove plus "10 of 10 in · 2 waiting"; width from generated `.w-0`…`.w-100` classes |
 | Chips | `.chip-{in,waitlisted,out,pending}`, `.chip-you` | `SQUAD_STYLES_CSS` | The squad as grouped pills: in on `--field`, waiting peach, out and no reply as outlines; yours takes the selected state |
 | Squad rows | `ul.squad > li`, `.row-controls`, `.member-actions` | `FORM_CSS` (wins over `SQUAD_STYLES_CSS`) | The organiser's squad list: name left, controls right |
